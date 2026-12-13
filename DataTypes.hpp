@@ -1,5 +1,5 @@
 #pragma once
-
+#include <iostream>
 #include <memory>
 #include <utility>
 
@@ -117,4 +117,22 @@ inline bool dataTypeCompatible(const DataTypeValues left, const DataTypeValues r
 
 inline bool dataTypeCompatible(DataType* left, DataType* right) {
     return dataTypeCompatible(left->getTypeId(), right->getTypeId());
+}
+
+inline std::ostream& operator <<(std::ostream& os, DataType* dataType) {
+    switch (dataType->getTypeId()) {
+        case VOID_TYPE_VALUE:
+            os << "void";
+            break;
+        case INT_TYPE_VALUE:
+            os << "int";
+            break;
+        case FIXED_TYPE_VALUE:
+            os << "fixed";
+            break;
+        case POINTER_TYPE_VALUE:
+            os << "ptr<" << dataType->getSubType().get() << ">";
+            break;
+    }
+    return os;
 }

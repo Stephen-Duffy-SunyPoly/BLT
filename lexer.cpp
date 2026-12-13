@@ -37,8 +37,8 @@ static std::vector<LexingInfo> lexTokenInfo{
     {"\\bbreak\\b",BREAK_KEYWORD_T,false},
     {"\\bimmediate\\b",IMMEDIATE_KEYWORD_T,false},
     // operators
-    {"<<",LEFT_SHIFT_OPERATOR_T,false},
-    {">>",RIGHT_SHIFT_OPERATOR_T,false},
+    // {"<<",LEFT_SHIFT_OPERATOR_T,false},
+    // {">>",RIGHT_SHIFT_OPERATOR_T,false},
     {"<\\-",POINTER_VALUE_OPERATOR_T,false},
     {"\\&\\&",LOGICAL_AND_OPERATOR_T,false},
     {"\\|\\|",LOGICAL_OR_OPERATOR_T,false},
@@ -237,12 +237,12 @@ std::ostream & operator<<(std::ostream &os, const TokenType &token) {
         case IMMEDIATE_KEYWORD_T:
             os << "IMMEDIATE_KEYWORD_T";
             break;
-        case LEFT_SHIFT_OPERATOR_T:
-            os << "LEFT_SHIFT_OPERATOR_T";
-            break;
-        case RIGHT_SHIFT_OPERATOR_T:
-            os << "RIGHT_SHIFT_OPERATOR_T";
-            break;
+        // case LEFT_SHIFT_OPERATOR_T:
+        //     os << "LEFT_SHIFT_OPERATOR_T";
+        //     break;
+        // case RIGHT_SHIFT_OPERATOR_T:
+        //     os << "RIGHT_SHIFT_OPERATOR_T";
+        //     break;
         case POINTER_VALUE_OPERATOR_T:
             os << "POINTER_VALUE_OPERATOR_T";
             break;

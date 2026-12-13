@@ -1,0 +1,6 @@
+function<void> main(){
+}
+
+function<int> foo(fixed pp, int a, void illeage, int z){
+
+}

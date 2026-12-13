@@ -22,8 +22,8 @@ enum TokenType {
     BREAK_KEYWORD_T,
     IMMEDIATE_KEYWORD_T,
     // operators
-    LEFT_SHIFT_OPERATOR_T,
-    RIGHT_SHIFT_OPERATOR_T,
+    // LEFT_SHIFT_OPERATOR_T,//these need to be figured out from 2 of the sub tokens in a row, it breaks data type parsing to have thees here
+    // RIGHT_SHIFT_OPERATOR_T,
     POINTER_VALUE_OPERATOR_T,
     LOGICAL_AND_OPERATOR_T,
     LOGICAL_OR_OPERATOR_T,

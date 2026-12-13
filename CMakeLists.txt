@@ -38,5 +38,7 @@ add_executable(betterLanguageForTeenyAT main.cpp
         DataTypes.hpp
         commonStructures.hpp
         ast_nodes.cpp
-        ast_nodes.hpp)
+        ast_nodes.hpp
+        parser.cpp
+        parser.hpp)
 target_link_libraries(betterLanguageForTeenyAT PRIVATE re2::re2)
