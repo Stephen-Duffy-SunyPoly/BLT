@@ -1,5 +1,7 @@
 #include "ast_nodes.hpp"
 
+#include <ranges>
+
 std::vector<std::shared_ptr<AstNode>> AstNumberLiteral::getNodes() {
     return {};
 }
@@ -1201,4 +1203,138 @@ std::shared_ptr<AstNode> AstReturnStatement::deepCopy() {
         return std::make_shared<AstReturnStatement>(getLocation());
     }
     return std::make_shared<AstReturnStatement>(getLocation(),std::static_pointer_cast<AstExpression>(expression->deepCopy()));
+}
+
+std::vector<std::shared_ptr<AstNode>> AstFunctionDefinitionBlock::getNodes() {
+    return statements;
+}
+
+std::string AstFunctionDefinitionBlock::toString() {
+    return "FunctionDefinitionBlock";
+}
+
+std::shared_ptr<AstNode> AstFunctionDefinitionBlock::deepCopy() {
+    std::vector<std::shared_ptr<AstNode>> children;
+    children.reserve(statements.size());
+    for (const auto& child :statements) {
+        children.push_back(child->deepCopy());
+    }
+    return std::make_shared<AstFunctionDefinitionBlock>(getLocation(),name, returnType,parameterNames,children, isInline);
+}
+
+//note that the first statement will be the condition in this situation
+std::vector<std::shared_ptr<AstNode>> AstIfStatementBlock::getNodes() {
+    std::vector<std::shared_ptr<AstNode>> allNodes;
+    allNodes.reserve(statements.size()+1);
+    allNodes.push_back(condition);
+    for (const auto& statement : statements) {
+        allNodes.push_back(statement);
+    }
+    return allNodes;
+}
+
+std::string AstIfStatementBlock::toString() {
+    return "IfStatementBlock";
+}
+
+std::shared_ptr<AstNode> AstIfStatementBlock::deepCopy() {
+    std::vector<std::shared_ptr<AstNode>> children;
+    children.reserve(statements.size());
+    for (const auto& child :statements) {
+        children.push_back(child->deepCopy());
+    }
+    return std::make_shared<AstIfStatementBlock>(getLocation(), std::static_pointer_cast<AstExpression>(condition->deepCopy()), children, hasElseBlock);
+}
+
+std::vector<std::shared_ptr<AstNode>> AstElseBlock::getNodes() {
+    return statements;
+}
+
+std::string AstElseBlock::toString() {
+    return "ElseBlock";
+}
+
+std::shared_ptr<AstNode> AstElseBlock::deepCopy() {
+    std::vector<std::shared_ptr<AstNode>> children;
+    children.reserve(statements.size());
+    for (const auto& child :statements) {
+        children.push_back(child->deepCopy());
+    }
+    return std::make_shared<AstElseBlock>(getLocation(),children);
+}
+
+std::vector<std::shared_ptr<AstNode>> AstWhileLoopBlock::getNodes() {
+    std::vector<std::shared_ptr<AstNode>> allNodes;
+    allNodes.reserve(statements.size()+1);
+    allNodes.push_back(condition);
+    for (const auto& statement : statements) {
+        allNodes.push_back(statement);
+    }
+    return allNodes;
+}
+
+std::string AstWhileLoopBlock::toString() {
+    return "WhileLoopBlock";
+}
+
+std::shared_ptr<AstNode> AstWhileLoopBlock::deepCopy() {
+    std::vector<std::shared_ptr<AstNode>> children;
+    children.reserve(statements.size());
+    for (const auto& child :statements) {
+        children.push_back(child->deepCopy());
+    }
+    return std::make_shared<AstWhileLoopBlock>(getLocation(),std::static_pointer_cast<AstExpression>(condition->deepCopy()) ,children);
+}
+
+std::vector<std::shared_ptr<AstNode>> AstDoWhileLoopBlock::getNodes() {
+    std::vector<std::shared_ptr<AstNode>> allNodes;
+    allNodes.reserve(statements.size()+1);
+    allNodes.push_back(condition);
+    for (const auto& statement : statements) {
+        allNodes.push_back(statement);
+    }
+    return allNodes;
+}
+
+std::string AstDoWhileLoopBlock::toString() {
+    return "DoWhileLoopBlock";
+}
+
+std::shared_ptr<AstNode> AstDoWhileLoopBlock::deepCopy() {
+    std::vector<std::shared_ptr<AstNode>> children;
+    children.reserve(statements.size());
+    for (const auto& child :statements) {
+        children.push_back(child->deepCopy());
+    }
+    return std::make_shared<AstDoWhileLoopBlock>(getLocation() ,children,std::static_pointer_cast<AstExpression>(condition->deepCopy()));
+}
+
+std::vector<std::shared_ptr<AstNode>> AstForLoopBlock::getNodes() {
+    std::vector<std::shared_ptr<AstNode>> allNodes;
+
+    if (initializer !=  nullptr) {
+        allNodes.push_back(initializer);
+    }
+    allNodes.push_back(condition);
+    if (increment !=  nullptr) {
+        allNodes.push_back(increment);
+    }
+    for (const auto& statement : statements) {
+        allNodes.push_back(statement);
+    }
+    return allNodes;
+}
+
+std::string AstForLoopBlock::toString() {
+    return "ForLoopBlock";
+}
+
+std::shared_ptr<AstNode> AstForLoopBlock::deepCopy() {
+    std::vector<std::shared_ptr<AstNode>> children;
+    children.reserve(statements.size());
+    for (const auto& child :statements) {
+        children.push_back(child->deepCopy());
+    }
+    return std::make_shared<AstForLoopBlock>(getLocation(),initializer->deepCopy(), std::static_pointer_cast<AstExpression>(condition->deepCopy()), increment->deepCopy(), children);
+
 }

@@ -637,3 +637,102 @@ class AstReturnStatement: public AstNode {
     std::string toString() override;
     std::shared_ptr<AstNode> deepCopy() override;
 };
+
+class AstFunctionDefinitionBlock : public AstNode {
+    std::string name;
+    std::shared_ptr<DataType> returnType;
+    std::vector<std::string> parameterNames;
+    std::vector<std::shared_ptr<DataType>> parameterTypes;
+    bool isInline;
+    std::vector<std::shared_ptr<AstNode>> statements;
+
+    public:
+    explicit AstFunctionDefinitionBlock(const TokenLocationInfo &location, std::string name, std::shared_ptr<DataType> returnType, std::vector<std::string> parameterNames, std::vector<std::shared_ptr<AstNode>> statements, bool isInline):
+    name(std::move(name)), returnType(std::move(returnType)), parameterNames(std::move(parameterNames)), parameterTypes(std::move(parameterTypes)), isInline(isInline), AstNode(location) {
+        if (parameterNames.size() != parameterTypes.size()) {
+            throw std::runtime_error("Parser passed different number of parameter names and types for function declared at: "+location.toString());
+        }
+    }
+
+    std::vector<std::shared_ptr<AstNode>> getNodes() override;
+    std::string toString() override;
+    std::shared_ptr<AstNode> deepCopy() override;
+};
+
+class AstIfStatementBlock: public AstNode {
+    std::shared_ptr<AstExpression> condition;
+    bool hasElseBlock;
+    std::vector<std::shared_ptr<AstNode>> statements;
+    public:
+    explicit AstIfStatementBlock(const TokenLocationInfo &location, std::shared_ptr<AstExpression> condition, std::vector<std::shared_ptr<AstNode>> statements, bool hasElseBlock):
+        condition(std::move(condition)), hasElseBlock(hasElseBlock), statements(std::move(statements)), AstNode(location) {
+        if (condition->getExpressionType()->getTypeId() == VOID_TYPE_VALUE) {
+            throw std::logic_error("If statement conditions may not return a void type. at: "+condition->getLocation().toString());
+        }
+    }
+
+    std::vector<std::shared_ptr<AstNode>> getNodes() override;
+    std::string toString() override;
+    std::shared_ptr<AstNode> deepCopy() override;
+};
+
+class AstElseBlock: public AstNode {
+    std::vector<std::shared_ptr<AstNode>> statements;
+    public:
+    explicit AstElseBlock(const TokenLocationInfo &location, std::vector<std::shared_ptr<AstNode>> statements):
+    AstNode(location), statements(std::move(statements)) {}
+
+    std::vector<std::shared_ptr<AstNode>> getNodes() override;
+    std::string toString() override;
+    std::shared_ptr<AstNode> deepCopy() override;
+};
+
+class AstWhileLoopBlock: public AstNode {
+    std::shared_ptr<AstExpression> condition;
+    std::vector<std::shared_ptr<AstNode>> statements;
+    public:
+    explicit AstWhileLoopBlock(const TokenLocationInfo &location, std::shared_ptr<AstExpression> condition,std::vector<std::shared_ptr<AstNode>> statements):
+    AstNode(location), condition(std::move(condition)),statements(std::move(statements)) {
+        if (condition->getExpressionType()->getTypeId() == VOID_TYPE_VALUE) {
+            throw std::logic_error("while loop conditions may not return a void type. at: "+condition->getLocation().toString());
+        }
+    }
+
+    std::vector<std::shared_ptr<AstNode>> getNodes() override;
+    std::string toString() override;
+    std::shared_ptr<AstNode> deepCopy() override;
+};
+
+class AstDoWhileLoopBlock: public AstNode {
+    std::vector<std::shared_ptr<AstNode>> statements;
+    std::shared_ptr<AstExpression> condition;
+    public:
+    explicit AstDoWhileLoopBlock(const TokenLocationInfo &location,std::vector<std::shared_ptr<AstNode>> statements,std::shared_ptr<AstExpression> condition):
+    AstNode(location), statements(std::move(statements)), condition(std::move(condition)) {
+        if (condition->getExpressionType()->getTypeId() == VOID_TYPE_VALUE) {
+            throw std::logic_error("while loop conditions may not return a void type. at: "+condition->getLocation().toString());
+        }
+    }
+
+    std::vector<std::shared_ptr<AstNode>> getNodes() override;
+    std::string toString() override;
+    std::shared_ptr<AstNode> deepCopy() override;
+};
+
+class AstForLoopBlock: public AstNode {
+    std::shared_ptr<AstNode> initializer;
+    std::shared_ptr<AstExpression> condition;
+    std::shared_ptr<AstNode> increment;
+    std::vector<std::shared_ptr<AstNode>> statements;
+    public:
+    explicit AstForLoopBlock(const TokenLocationInfo &location, std::shared_ptr<AstNode> initializer, std::shared_ptr<AstExpression> condition, std::shared_ptr<AstNode> increment, std::vector<std::shared_ptr<AstNode>> statements):
+        AstNode(location), initializer(std::move(initializer)), condition(std::move(condition)), increment(std::move(increment)), statements(std::move(statements)) {
+        if (condition->getExpressionType()->getTypeId() == VOID_TYPE_VALUE) {
+            throw std::logic_error("For loop conditions may not return a void type. at: "+condition->getLocation().toString());
+        }
+    }
+
+    std::vector<std::shared_ptr<AstNode>> getNodes() override;
+    std::string toString() override;
+    std::shared_ptr<AstNode> deepCopy() override;
+};
