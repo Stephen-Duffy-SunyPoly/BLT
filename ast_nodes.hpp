@@ -607,3 +607,33 @@ public:
     std::string toString() override;
     std::shared_ptr<AstNode> deepCopy() override;
 };
+
+class AstBreakLoopStatement: public AstNode {
+    public:
+    explicit AstBreakLoopStatement(const TokenLocationInfo &location):AstNode(location){}
+
+    std::vector<std::shared_ptr<AstNode>> getNodes() override;
+    std::string toString() override;
+    std::shared_ptr<AstNode> deepCopy() override;
+};
+
+class AstContinueLoopStatement: public AstNode {
+    public:
+    explicit AstContinueLoopStatement(const TokenLocationInfo &location):AstNode(location){}
+
+    std::vector<std::shared_ptr<AstNode>> getNodes() override;
+    std::string toString() override;
+    std::shared_ptr<AstNode> deepCopy() override;
+};
+
+class AstReturnStatement: public AstNode {
+    std::shared_ptr<AstExpression> expression;
+
+    public:
+    explicit AstReturnStatement(const TokenLocationInfo &location):AstNode(location){}
+    explicit AstReturnStatement(const TokenLocationInfo &location, std::shared_ptr<AstExpression> expression):expression(std::move(expression)), AstNode(location){}
+
+    std::vector<std::shared_ptr<AstNode>> getNodes() override;
+    std::string toString() override;
+    std::shared_ptr<AstNode> deepCopy() override;
+};

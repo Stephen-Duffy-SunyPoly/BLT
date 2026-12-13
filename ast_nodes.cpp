@@ -1160,3 +1160,45 @@ std::string AstPointerValueToPointerValueAssignmentStatement::toString() {
 std::shared_ptr<AstNode> AstPointerValueToPointerValueAssignmentStatement::deepCopy() {
     return std::make_shared<AstPointerValueToPointerValueAssignmentStatement>(getLocation(),varName, pointerType, std::static_pointer_cast<AstExpression>(expression->deepCopy()));
 }
+
+std::vector<std::shared_ptr<AstNode>> AstBreakLoopStatement::getNodes() {
+    return {};
+}
+
+std::string AstBreakLoopStatement::toString() {
+    return "BreakLoopStatement";
+}
+
+std::shared_ptr<AstNode> AstBreakLoopStatement::deepCopy() {
+    return std::make_shared<AstBreakLoopStatement>(getLocation());
+}
+
+std::vector<std::shared_ptr<AstNode>> AstContinueLoopStatement::getNodes() {
+    return {};
+}
+
+std::string AstContinueLoopStatement::toString() {
+    return "ContinueLoopStatement";
+}
+
+std::shared_ptr<AstNode> AstContinueLoopStatement::deepCopy() {
+    return std::make_shared<AstContinueLoopStatement>(getLocation());
+}
+
+std::vector<std::shared_ptr<AstNode>> AstReturnStatement::getNodes() {
+    if (expression == nullptr) {
+        return {};
+    }
+    return {expression};
+}
+
+std::string AstReturnStatement::toString() {
+    return "ReturnStatement";
+}
+
+std::shared_ptr<AstNode> AstReturnStatement::deepCopy() {
+    if (expression == nullptr) {
+        return std::make_shared<AstReturnStatement>(getLocation());
+    }
+    return std::make_shared<AstReturnStatement>(getLocation(),std::static_pointer_cast<AstExpression>(expression->deepCopy()));
+}
