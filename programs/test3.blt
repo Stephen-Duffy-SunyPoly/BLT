@@ -1,8 +1,8 @@
-immediate ptr<int> RAND_BITS = 0x8011;
-immediate ptr<int> UPDATE = 0xE000;
-immediate ptr<int> X1 = 0xD000;
-immediate ptr<int> Y1 = 0xD001;
-immediate ptr<int> X2 = 0xD002;
-immediate ptr<int> Y2 = 0xD003;
-immediate ptr<int> FILL = 0xD011;
-immediate ptr<int> RECT = 0xE010;
+immediate int x = 10;
+immediate int y = 5;
+immediate int z = 2;
+
+fixed test =  (5.0 + 10.0) * (20.0 - 5.0) / 2.0;
+int test2 = !(x > 10) && y == 5;
+int test3 = x + y * z - 10;
+

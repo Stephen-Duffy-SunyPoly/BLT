@@ -518,7 +518,7 @@ public:
         }
         if (immediateValue) {
             auto resolved = this->expression->resolve();
-            if (resolved->isCompileTimeValue()) {
+            if (resolved != nullptr && resolved->isCompileTimeValue()) {
                 this->expression = resolved;
             } else {
                 throw std::logic_error("Immediates must be resolvable at compile time. at: "+location.toString());

@@ -30,3 +30,15 @@ class AstExpression : public AstNode {
         return nullptr;
     }
 };
+
+inline std::string astToString(AstNode *node) {
+    std::string result = node->toString()+"(";
+    for (const auto& subNode : node->getNodes()) {
+        result += astToString(subNode.get());
+        if (subNode != node->getNodes().back()) {
+            result += ", ";
+        }
+    }
+    result += ')';
+    return result;
+}

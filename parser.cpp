@@ -15,13 +15,13 @@ struct GlobalVariableData {
 
 static std::vector<GlobalVariableData> globalVariables;
 
-void valudatNotEndOfStreamFunction(std::vector<LexedToken> &tokens, size_t i) {
+static void validatNotEndOfStreamFunction(const std::vector<LexedToken> &tokens, const size_t i) {
     if (i >= tokens.size()) {
         throw std::runtime_error("Syntax error: reached end of token stream while parsing function: "+tokens[i-1].getLocation().toString());
     }
 }
 
-void validateNotEndOfStreamGeneral(std::vector<LexedToken> &tokens, size_t i, std::string currentAction) {
+static void validateNotEndOfStreamGeneral(const std::vector<LexedToken> &tokens, const size_t i, const std::string& currentAction) {
     if (i >= tokens.size()) {
         throw std::runtime_error("Syntax error: reached end of token stream while parsing "+currentAction+": "+tokens[i-1].getLocation().toString());
     }
@@ -54,7 +54,7 @@ void parseTokens(std::vector<LexedToken> &tokens) {
             //look for the start if a function
             if (tokens[i].type == FUNCTION_KEYWORD_T) {
                 i++;
-                valudatNotEndOfStreamFunction(tokens, i);
+                validatNotEndOfStreamFunction(tokens, i);
                 //we found it. consume the < after it, parse the data type, consume the following >
                 if (tokens[i].type != LESS_THAN_OPERATOR_T) {
                     std::stringstream ss;
@@ -62,16 +62,16 @@ void parseTokens(std::vector<LexedToken> &tokens) {
                     throw std::runtime_error("Syntax error: expected < after 'function' but got: "+ss.str()+" at: "+tokens[i].getLocation().toString());
                 }
                 i++;
-                valudatNotEndOfStreamFunction(tokens, i);
+                validatNotEndOfStreamFunction(tokens, i);
                 std::shared_ptr<DataType> returnType = parseDataType(tokens, i);
-                valudatNotEndOfStreamFunction(tokens, i);
+                validatNotEndOfStreamFunction(tokens, i);
                 if (tokens[i].type != GREATER_THAN_OPERATOR_T) {
                     std::stringstream ss;
                     ss << tokens[i];
                     throw std::runtime_error("Syntax error: expected > after data type but got: "+ss.str()+" at: "+tokens[i].getLocation().toString());
                 }
                 i++;
-                valudatNotEndOfStreamFunction(tokens, i);
+                validatNotEndOfStreamFunction(tokens, i);
                 //grab the name identifier
                 if (tokens[i].type != IDENTIFIER_T) {
                     std::stringstream ss;
@@ -80,7 +80,7 @@ void parseTokens(std::vector<LexedToken> &tokens) {
                 }
                 std::string functionName = tokens[i].value;
                 i++;
-                valudatNotEndOfStreamFunction(tokens, i);
+                validatNotEndOfStreamFunction(tokens, i);
 
                 if (tokens[i].type != OPEN_PAREN_T) {
                     std::stringstream ss;
@@ -89,24 +89,24 @@ void parseTokens(std::vector<LexedToken> &tokens) {
                 }
                 //consume the open peren
                 i++;
-                valudatNotEndOfStreamFunction(tokens, i);
+                validatNotEndOfStreamFunction(tokens, i);
                 std::vector<std::shared_ptr<DataType>> parameterTypes;
                 while (tokens[i].type != CLOSE_PAREN_T) {
                     //parse data type if not at the end
                     parameterTypes.push_back(parseDataType(tokens, i));
                     //consume the identifier
-                    valudatNotEndOfStreamFunction(tokens, i);
+                    validatNotEndOfStreamFunction(tokens, i);
                     if (tokens[i].type != IDENTIFIER_T) {
                         std::stringstream ss;
                         ss << tokens[i];
                         throw std::runtime_error("Syntax error: expected identifier after data type but got: "+ss.str()+" at: "+tokens[i].getLocation().toString());
                     }
                     i++;
-                    valudatNotEndOfStreamFunction(tokens, i);
+                    validatNotEndOfStreamFunction(tokens, i);
                     //if the nex thing is a cama, repeat
                     if (tokens[i].type == COMMA_T) {
                         i++;
-                        valudatNotEndOfStreamFunction(tokens, i);
+                        validatNotEndOfStreamFunction(tokens, i);
                     } else if (tokens[i].type != CLOSE_PAREN_T) {
                         std::stringstream ss;
                         ss << tokens[i];
@@ -117,7 +117,7 @@ void parseTokens(std::vector<LexedToken> &tokens) {
                 functionSignatures.emplace_back(returnType, functionName, parameterTypes);
                 //consume the next brace, and push it to the stack, move i, continue
                 i++;
-                valudatNotEndOfStreamFunction(tokens, i);
+                validatNotEndOfStreamFunction(tokens, i);
                 if (tokens[i].type != OPEN_BRACE_T) {
                     std::stringstream ss;
                     ss << tokens[i];
@@ -220,6 +220,7 @@ void parseTokens(std::vector<LexedToken> &tokens) {
                 globalVariables.emplace_back(variableName, variableType, variableIsImmediate,
                     std::make_shared<AstValueAssignmentStatement>(statementLocation,expression,variableType,variableIsImmediate)
                 );
+                std::cout << astToString(globalVariables.back().statement.get()) << std::endl;
                 break;
             }
             case INLINE_KEYWORD_T:
@@ -293,10 +294,16 @@ static std::shared_ptr<AstExpression> parseExpressionPrimary(std::vector<LexedTo
     switch (tokens[position].type) {
         case NUMBER_T:
             position++;
+            if (token.value.starts_with("0x")) {
+                return std::make_shared<AstNumberLiteral>(token.getLocation(),std::make_shared<IntType>(),std::stoi(token.value,nullptr,16));
+            }
+            if (token.value.starts_with("0b")) {
+                return std::make_shared<AstNumberLiteral>(token.getLocation(),std::make_shared<IntType>(),std::stoi(token.value,nullptr,2));
+            }
             return std::make_shared<AstNumberLiteral>(token.getLocation(),std::make_shared<IntType>(),std::stoi(token.value));
         case FIXED_POINT_NUMBER_T:
             position++;
-            return std::make_shared<AstNumberLiteral>(token.getLocation(),std::make_shared<IntType>(),std::stof(token.value));
+            return std::make_shared<AstNumberLiteral>(token.getLocation(),std::make_shared<FixedType>(),std::stof(token.value));
         case IDENTIFIER_T: {
             //both variables and function calls have to be determined here
             position++;
@@ -344,7 +351,9 @@ static std::shared_ptr<AstExpression> parseExpressionPrimary(std::vector<LexedTo
             position++;
             validateNotEndOfStreamGeneral(tokens, position, "expression");
             std::vector expEndToken = {CLOSE_PAREN_T};
-            return parseExpression(tokens, position, expEndToken, localVariables);
+            std::shared_ptr<AstExpression> subExpression = parseExpression(tokens, position, expEndToken, localVariables);
+            position++;
+            return subExpression;
         }
         default: {
             std::stringstream ss;
@@ -423,6 +432,7 @@ static std::shared_ptr<AstExpression> parseExpressionUnary(std::vector<LexedToke
                 ss << tokens[position];
                 throw std::runtime_error("Syntax Error: expected ) but got "+ss.str()+" at: "+tokens[position].getLocation().toString());
             }
+            position++;
             return std::make_shared<AstTypeCastExpression>(token.getLocation(),dataType,parseExpressionUnary(tokens, position, localVariables));
         }
         default:
