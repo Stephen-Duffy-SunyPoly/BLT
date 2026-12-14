@@ -42,6 +42,8 @@ static std::string groupParing(const TokenType token) {
     }
 }
 
+static std::shared_ptr<AstFunctionDefinitionBlock> parseFunction(const std::vector<LexedToken> &tokens, size_t &position,const std::shared_ptr<DataType> &returnType, const std::vector<std::shared_ptr<DataType>> &parameterTypes,std::vector<std::string> &parameterNames, const TokenLocationInfo& functionLocation, const std::string& functionName, bool isInline);
+
 void parseTokens(std::vector<LexedToken> &tokens) {
 
     //high level parsing flow:
@@ -192,6 +194,9 @@ void parseTokens(std::vector<LexedToken> &tokens) {
                 //parse variable declaration here
                 TokenLocationInfo statementLocation = tokens[i].getLocation();
                 std::shared_ptr<DataType> variableType = parseDataType(tokens,i);
+                if (variableType->getTypeId()==VOID_TYPE_VALUE) {
+                    throw std::runtime_error("Syntax error: void type variables are not allowed. at: "+tokens[i].getLocation().toString());
+                }
                 validateNotEndOfStreamGeneral(tokens, i,"global variable");
                 if (tokens[i].type != IDENTIFIER_T) {
                     std::stringstream ss;
@@ -208,6 +213,14 @@ void parseTokens(std::vector<LexedToken> &tokens) {
                 i++;
                 validateNotEndOfStreamGeneral(tokens, i,"global variable");
                 if (tokens[i].type != ASSIGNMENT_OPERATOR_T) {
+                    if (tokens[i].type == SEMICOLON_T) {//declaration with no assignment
+                        if (variableIsImmediate) {
+                            throw std::logic_error("Immediates must be initialized at declaration. at: "+tokens[i].getLocation().toString());
+                        }
+                        //variable that is declared but not initialized
+                        globalVariables.emplace_back(variableName, variableType, variableIsImmediate,nullptr);
+                        break;
+                    }
                     std::stringstream ss;
                     ss << tokens[i];
                     throw std::runtime_error("Syntax error: expected = after variable name but got: "+ss.str()+" at: "+tokens[i].getLocation().toString());
@@ -216,19 +229,93 @@ void parseTokens(std::vector<LexedToken> &tokens) {
                 validateNotEndOfStreamGeneral(tokens, i,"global variable");
                 std::vector endToken = {SEMICOLON_T};
                 std::shared_ptr<AstExpression> expression = parseExpression(tokens, i, endToken,{});
-                //TODO reword to account for the compile time vs assemble time immediate
+                //TODO rewrite to account for the compile time vs assemble time immediate
                 globalVariables.emplace_back(variableName, variableType, variableIsImmediate,
-                    std::make_shared<AstValueAssignmentStatement>(statementLocation,expression,variableType,variableIsImmediate)
+                    std::make_shared<AstValueAssignmentStatement>(statementLocation,expression,variableType,variableName,variableIsImmediate)
                 );
-                std::cout << astToString(globalVariables.back().statement.get()) << std::endl;
+                // std::cout << astToString(globalVariables.back().statement.get()) << std::endl;
                 break;
             }
             case INLINE_KEYWORD_T:
                 functionIsInline = true;
                 i++;
                 validateNotEndOfStreamGeneral(tokens, i,"function");
+                if (tokens[i].type != FUNCTION_KEYWORD_T) {
+                    throw std::runtime_error("SyntaxError: a function declaration must follow the use of inline. at: "+tokens[i].getLocation().toString());
+                }
             case FUNCTION_KEYWORD_T: {
-                //TODO parse a function
+                i++;
+                validateNotEndOfStreamGeneral(tokens, i,"function");
+                if (tokens[i].type != LESS_THAN_OPERATOR_T) {
+                    std::stringstream ss;
+                    ss << tokens[i];
+                    throw std::runtime_error("Syntax error: expected < after 'function' but got: "+ss.str()+" at: "+tokens[i].getLocation().toString());
+                }
+                i++;
+                validatNotEndOfStreamFunction(tokens, i);
+                std::shared_ptr<DataType> returnType = parseDataType(tokens, i);
+                validatNotEndOfStreamFunction(tokens, i);
+                if (tokens[i].type != GREATER_THAN_OPERATOR_T) {
+                    std::stringstream ss;
+                    ss << tokens[i];
+                    throw std::runtime_error("Syntax error: expected > after data type but got: "+ss.str()+" at: "+tokens[i].getLocation().toString());
+                }
+                i++;
+                validateNotEndOfStreamGeneral(tokens, i,"function");
+                if (tokens[i].type != IDENTIFIER_T) {
+                    std::stringstream ss;
+                    ss << tokens[i];
+                    throw std::runtime_error("Syntax error: expected identifier after function return type but got: "+ss.str()+" at: "+tokens[i].getLocation().toString());
+                }
+                std::string functionName = tokens[i].value;
+                TokenLocationInfo functionLocation = tokens[i].getLocation();
+                i++;
+                validateNotEndOfStreamGeneral(tokens, i,"function");
+                if (tokens[i].type != OPEN_PAREN_T) {
+                    std::stringstream ss;
+                    ss << tokens[i];
+                    throw std::runtime_error("Syntax error: expected ( after function name but got: "+ss.str()+" at: "+tokens[i].getLocation().toString());
+                }
+                //consume the open peren
+                i++;
+                validatNotEndOfStreamFunction(tokens, i);
+                std::vector<std::shared_ptr<DataType>> parameterTypes;
+                std::vector<std::string> parameterNames;
+                while (tokens[i].type != CLOSE_PAREN_T) {
+                    //parse data type if not at the end
+                    parameterTypes.push_back(parseDataType(tokens, i));
+                    //consume the identifier
+                    validatNotEndOfStreamFunction(tokens, i);
+                    if (tokens[i].type != IDENTIFIER_T) {
+                        std::stringstream ss;
+                        ss << tokens[i];
+                        throw std::runtime_error("Syntax error: expected identifier after data type but got: "+ss.str()+" at: "+tokens[i].getLocation().toString());
+                    }
+                    parameterNames.push_back(tokens[i].value);
+                    i++;
+                    validatNotEndOfStreamFunction(tokens, i);
+                    //if the nex thing is a cama, repeat
+                    if (tokens[i].type == COMMA_T) {
+                        i++;
+                        validatNotEndOfStreamFunction(tokens, i);
+                    } else if (tokens[i].type != CLOSE_PAREN_T) {
+                        std::stringstream ss;
+                        ss << tokens[i];
+                        throw std::runtime_error("Syntax error: expected , after identifier but got: "+ss.str()+" at: "+tokens[i].getLocation().toString());
+                    }
+                    //if the next thing is a close paren, consume it,
+                    i++;
+                    validatNotEndOfStreamFunction(tokens, i);
+                    if (tokens[i].type != OPEN_BRACE_T) {
+                        std::stringstream ss;
+                        ss << tokens[i];
+                        throw std::runtime_error("Syntax error: expected { after function signature but got: "+ss.str()+" at: "+tokens[i].getLocation().toString());
+                    }
+                    i++;
+                    validatNotEndOfStreamFunction(tokens, i);
+                    //TODO make sure this exact function signature was not already implemented
+                    std::shared_ptr<AstNode> functionAst = parseFunction(tokens, i, returnType, parameterTypes, parameterNames,functionLocation,functionName,functionIsInline);
+                }
                 break;
             }
             default: {
@@ -697,4 +784,112 @@ std::shared_ptr<AstExpression> parseExpression(std::vector<LexedToken> &tokens, 
         throw std::runtime_error("Syntax Error: expected end of expression but got: "+ss.str()+" at: "+tokens[position].getLocation().toString());
     }
     return expression;
+}
+
+static std::shared_ptr<AstFunctionDefinitionBlock> parseFunction(std::vector<LexedToken> &tokens, size_t &position,
+         const std::shared_ptr<DataType> &returnType, const std::vector<std::shared_ptr<DataType>> &parameterTypes,
+         std::vector<std::string> &parameterNames, const TokenLocationInfo& functionLocation, const std::string& functionName, bool isInline) {
+
+    std::vector<LocalVariableData> localVariables;
+    localVariables.reserve(parameterTypes.size());
+    for (size_t i = 0; i < parameterTypes.size(); i++) {
+        localVariables.emplace_back(parameterNames[i], parameterTypes[i],true);
+    }
+
+    std::vector<std::shared_ptr<AstNode>> nodes;
+
+    while (tokens[position].type != CLOSE_BRACE_T) {
+        switch (tokens[position].type) {
+            //data type -> local var creation -> optional assignment logic
+            case INT_DATATYPE_T:
+            case FIXED_DATATYPE_T:
+            case POINTER_DATATYPE_T: {
+                //parse the data type
+                TokenLocationInfo statementLocation = tokens[position].getLocation();
+                std::shared_ptr<DataType> variableType = parseDataType(tokens,position);
+                if (variableType->getTypeId()==VOID_TYPE_VALUE) {
+                    throw std::runtime_error("Syntax error: void type variables are not allowed. at: "+tokens[position].getLocation().toString());
+                }
+                validateNotEndOfStreamGeneral(tokens, position,"local variable");
+                //grab identifier
+                if (tokens[position].type != IDENTIFIER_T) {
+                    std::stringstream ss;
+                    ss << tokens[position];
+                    throw std::runtime_error("Syntax error: expected identifier after data type but got: "+ss.str()+" at: "+tokens[position].getLocation().toString());
+                }
+                std::string variableName = tokens[position].value;
+                //make sure this name does not exist in scope
+                for (auto &var: globalVariables) {
+                    if (var.name == variableName) {
+                        throw std::runtime_error("Syntax error: variable name declared multiple times, second instance at: "+tokens[position].getLocation().toString());
+                    }
+                }
+                for (auto &var: localVariables) {
+                    if (var.name == variableName) {
+                        throw std::runtime_error("Syntax error: variable name declared multiple times, second instance at: "+tokens[position].getLocation().toString());
+                    }
+                }
+                position++;
+                validateNotEndOfStreamGeneral(tokens, position,"local variable");
+                //see if there is an assignment
+                if (tokens[position].type != ASSIGNMENT_OPERATOR_T) {
+                    if (tokens[position].type == SEMICOLON_T) {//declaration with no assignment
+                        //variable that is declared but not initialized
+                        localVariables.emplace_back(variableName,variableType);
+                        position++;
+                        break;
+                    }
+                    std::stringstream ss;
+                    ss << tokens[position];
+                    throw std::runtime_error("Syntax error: expected = after variable name but got: "+ss.str()+" at: "+tokens[position].getLocation().toString());
+                }
+                position++;
+                validateNotEndOfStreamGeneral(tokens, position,"local variable");
+                std::vector endToken = {SEMICOLON_T};
+                std::shared_ptr<AstExpression> expression = parseExpression(tokens, position, endToken,localVariables);
+                //also validates expression types
+                nodes.push_back(std::make_shared<AstValueAssignmentStatement>(statementLocation,expression,variableType,variableName,false));
+                position++;
+                break;
+            }
+            //identifier->
+            //      function call if followed by (
+            //      assignment if followed by =
+            //      various dereference if followed by <-
+            //      increment or other similar operation
+            case IDENTIFIER_T:
+
+                break;
+            //if -> parse if expression
+            case IF_KEYWORD_T:
+
+                //else -> parse else expression if following an if expression
+                break;
+            //while -> parse while loop
+            case WHILE_KEYWORD_T:
+
+                break;
+            //do -> parse do loop
+            case DO_KEYWORD_T:
+
+                break;
+            //for -> parse for loop
+            case FOR_KEYWORD_T:
+
+                break;
+            //return -> potential expression
+            case RETURN_KEYWORD_T:
+
+                break;
+
+            default: {
+                std::stringstream ss;
+                ss << tokens[position];
+                throw std::runtime_error("Syntax Error: unexpected token: "+ss.str()+" at: "+tokens[position].getLocation().toString());
+            }
+        }
+
+    }
+
+    return std::make_shared<AstFunctionDefinitionBlock>(functionLocation, functionName, returnType, parameterNames, nodes, isInline);
 }

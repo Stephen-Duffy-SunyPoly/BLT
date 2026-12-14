@@ -511,8 +511,8 @@ class AstValueAssignmentStatement: public AstNode {
     std::shared_ptr<AstExpression> expression;
     bool immediateValue;
 public:
-    explicit AstValueAssignmentStatement(const TokenLocationInfo &location, std::shared_ptr<AstExpression> expression, std::shared_ptr<DataType> valueType, bool immediateValue):
-        AstNode(location), expression(std::move(expression)), valueType(std::move(valueType)), immediateValue(immediateValue) {
+    explicit AstValueAssignmentStatement(const TokenLocationInfo &location, std::shared_ptr<AstExpression> expression, std::shared_ptr<DataType> valueType, const std::string& varName,bool immediateValue):
+        AstNode(location), expression(std::move(expression)), valueType(std::move(valueType)),varName(varName), immediateValue(immediateValue) {
         if (!dataTypeCompatible(this->valueType->getTypeId(), this->expression->getExpressionType()->getTypeId())) {
             throw std::logic_error("ValueAssignmentStatement: Attempted to assign variable to incompatible value type: "+location.toString());
         }

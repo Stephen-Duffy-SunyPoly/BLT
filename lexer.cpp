@@ -33,6 +33,7 @@ static std::vector<LexingInfo> lexTokenInfo{
     {"\\breturn\\b",RETURN_KEYWORD_T,false},
     {"\\bwhile\\b",WHILE_KEYWORD_T,false},
     {"\\bfor\\b",FOR_KEYWORD_T,false},
+    {"\\bdo\\b",  DO_KEYWORD_T,false},
     {"\\bcontinue\\b",CONTINUE_KEYWORD_T,false},
     {"\\bbreak\\b",BREAK_KEYWORD_T,false},
     {"\\bimmediate\\b",IMMEDIATE_KEYWORD_T,false},
@@ -228,6 +229,9 @@ std::ostream & operator<<(std::ostream &os, const TokenType &token) {
             break;
         case FOR_KEYWORD_T:
             os << "FOR_KEYWORD_T";
+            break;
+        case DO_KEYWORD_T:
+            os << "DO_KEYWORD_T";
             break;
         case CONTINUE_KEYWORD_T:
             os << "CONTINUE_KEYWORD_T";

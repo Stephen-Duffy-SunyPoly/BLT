@@ -1123,7 +1123,7 @@ std::string AstValueAssignmentStatement::toString() {
 std::shared_ptr<AstNode> AstValueAssignmentStatement::deepCopy() {
     return std::make_shared<AstValueAssignmentStatement>(getLocation(),
         std::static_pointer_cast<AstExpression>(expression->deepCopy()),
-        valueType,immediateValue
+        valueType,varName,immediateValue
     );
 }
 
