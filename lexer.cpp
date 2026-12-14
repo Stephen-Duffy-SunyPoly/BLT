@@ -64,6 +64,7 @@ static std::vector<LexingInfo> lexTokenInfo{
     {"<",LESS_THAN_OPERATOR_T,false},
     {"!",LOGICAL_NOT_OPERATOR_T,false},
     {"=",ASSIGNMENT_OPERATOR_T,false},
+    {"@",ADDRESS_OF_OPERATOR_T,false},
     // structure
     {"\\{",OPEN_BRACE_T,false},
     {"\\}",CLOSE_BRACE_T,false},
@@ -95,7 +96,7 @@ std::string trim(std::string untrimmed) {
 static void lexLine(std::string &line, std::vector<LexedToken> &lexedTokens, std::string &fileName, size_t lineNumber) {
     absl::string_view lineView(line);
     while (!lineView.empty()) {
-        auto pos = static_cast<size_t>(reinterpret_cast<long long>(lineView.data()) - reinterpret_cast<long long>(line.data()));
+        auto pos = static_cast<size_t>(reinterpret_cast<long long>(lineView.data()) - reinterpret_cast<long long>(line.data()))+1;
         bool found = false;
         //parse through the any existing tokens
         for (auto &token : lexTokenInfo) {
@@ -317,6 +318,9 @@ std::ostream & operator<<(std::ostream &os, const TokenType &token) {
             break;
         case ASSIGNMENT_OPERATOR_T:
             os << "ASSIGNMENT_OPERATOR_T";
+            break;
+        case ADDRESS_OF_OPERATOR_T:
+            os << "ADDRESS_OF_OPERATOR_T";
             break;
         case OPEN_BRACE_T:
             os << "OPEN_BRACE_T";

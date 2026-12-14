@@ -49,6 +49,7 @@ enum TokenType {
     LESS_THAN_OPERATOR_T,
     LOGICAL_NOT_OPERATOR_T,
     ASSIGNMENT_OPERATOR_T,
+    ADDRESS_OF_OPERATOR_T,
     // structure
     OPEN_BRACE_T,
     CLOSE_BRACE_T,

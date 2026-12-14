@@ -98,7 +98,7 @@ public:
     explicit AstMultiplyExpression(const TokenLocationInfo &location, std::shared_ptr<AstExpression> left, std::shared_ptr<AstExpression> right):
        AstExpression(location), left(std::move(left)), right(std::move(right)) {
         if (!dataTypeCompatible(left->getExpressionType().get(), right->getExpressionType().get())) {
-            throw std::logic_error("MultiplyExpression: Attempted to create subtract expression with incompatible types at: "+location.toString());
+            throw std::logic_error("MultiplyExpression: Attempted to create multiply expression with incompatible types at: "+location.toString());
         }
         if (left->getExpressionType()->getTypeId() == FIXED_TYPE_VALUE) {
             throw std::logic_error("Attempted to use regular multiply expression for fixed point multiplication! at: "+location.toString());
@@ -119,7 +119,7 @@ public:
     explicit AstDivideExpression(const TokenLocationInfo &location, std::shared_ptr<AstExpression> left, std::shared_ptr<AstExpression> right):
         AstExpression(location), left(std::move(left)), right(std::move(right)) {
         if (!dataTypeCompatible(left->getExpressionType().get(), right->getExpressionType().get())) {
-            throw std::logic_error("DivideExpression: Attempted to create subtract expression with incompatible types at: "+location.toString());
+            throw std::logic_error("DivideExpression: Attempted to create divide expression with incompatible types at: "+location.toString());
         }
         if (left->getExpressionType()->getTypeId() == FIXED_TYPE_VALUE) {
             throw std::logic_error("Attempted to use regular divide expression for fixed point division! at: "+location.toString());
@@ -139,7 +139,7 @@ public:
     explicit AstModulusExpression(const TokenLocationInfo &location, std::shared_ptr<AstExpression> left, std::shared_ptr<AstExpression> right):
         AstExpression(location), left(std::move(left)), right(std::move(right)) {
         if (!dataTypeCompatible(left->getExpressionType().get(), right->getExpressionType().get())) {
-            throw std::logic_error("ModulusExpression: Attempted to create subtract expression with incompatible types at: "+location.toString());
+            throw std::logic_error("ModulusExpression: Attempted to create modulus expression with incompatible types at: "+location.toString());
         }
         if (left->getExpressionType()->getTypeId() == FIXED_TYPE_VALUE) {
             throw std::logic_error("Attempted to use modulus operation on fixed type value! at: "+location.toString());
@@ -160,7 +160,7 @@ public:
     explicit AstLeftShiftExpression(const TokenLocationInfo &location, std::shared_ptr<AstExpression> left, std::shared_ptr<AstExpression> right):
         AstExpression(location), left(std::move(left)), right(std::move(right)) {
         if (!dataTypeCompatible(left->getExpressionType().get(), right->getExpressionType().get())) {
-            throw std::logic_error("LeftShiftExpression: Attempted to create subtract expression with incompatible types at: "+location.toString());
+            throw std::logic_error("LeftShiftExpression: Attempted to create left shift expression with incompatible types at: "+location.toString());
         }
         if (left->getExpressionType()->getTypeId() == FIXED_TYPE_VALUE) {
             throw std::logic_error("Attempted to use left shift operation on fixed type value! at: "+location.toString());
@@ -184,7 +184,7 @@ public:
     explicit AstRightShiftExpression(const TokenLocationInfo &location, std::shared_ptr<AstExpression> left, std::shared_ptr<AstExpression> right):
         AstExpression(location), left(std::move(left)), right(std::move(right)) {
         if (!dataTypeCompatible(left->getExpressionType().get(), right->getExpressionType().get())) {
-            throw std::logic_error("RightShiftExpression: Attempted to create subtract expression with incompatible types at: "+location.toString());
+            throw std::logic_error("RightShiftExpression: Attempted to create right shift expression with incompatible types at: "+location.toString());
         }
         if (left->getExpressionType()->getTypeId() == FIXED_TYPE_VALUE) {
             throw std::logic_error("Attempted to use right shift operation on fixed type value! at: "+location.toString());
@@ -513,10 +513,12 @@ class AstValueAssignmentStatement: public AstNode {
 public:
     explicit AstValueAssignmentStatement(const TokenLocationInfo &location, std::shared_ptr<AstExpression> expression, std::shared_ptr<DataType> valueType, bool immediateValue):
         AstNode(location), expression(std::move(expression)), valueType(std::move(valueType)), immediateValue(immediateValue) {
+        if (!dataTypeCompatible(valueType->getTypeId(), expression->getExpressionType()->getTypeId())) {
+            throw std::logic_error("ValueAssignmentStatement: Attempted to assign variable to incompatible value type: "+location.toString());
+        }
         if (immediateValue) {
             auto resolved = expression->resolve();
             if (resolved->isCompileTimeValue()) {
-                //TODO save this value somewhere
                 expression = resolved;
             } else {
                 throw std::logic_error("Immediates must be resolvable at compile time. at: "+location.toString());
