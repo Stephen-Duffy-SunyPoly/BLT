@@ -339,26 +339,26 @@ std::shared_ptr<AstExpression> AstModulusExpression::resolve() {
     return nullptr;
 }
 
-inline std::vector<std::shared_ptr<AstNode>> AstLeftShiftExpression::getNodes() {
+std::vector<std::shared_ptr<AstNode>> AstLeftShiftExpression::getNodes() {
     return {left,right};
 }
 
-inline std::string AstLeftShiftExpression::toString() {
+std::string AstLeftShiftExpression::toString() {
     return "LeftShiftExpression";
 }
 
-inline std::shared_ptr<AstNode> AstLeftShiftExpression::deepCopy() {
+std::shared_ptr<AstNode> AstLeftShiftExpression::deepCopy() {
     return std::make_shared<AstLeftShiftExpression>(getLocation(),
         std::static_pointer_cast<AstExpression>(left->deepCopy()),
         std::static_pointer_cast<AstExpression>(right->deepCopy())
     );
 }
 
-inline std::shared_ptr<DataType> AstLeftShiftExpression::getExpressionType() {
+std::shared_ptr<DataType> AstLeftShiftExpression::getExpressionType() {
     return left->getExpressionType();
 }
 
-inline std::shared_ptr<AstExpression> AstLeftShiftExpression::resolve() {
+std::shared_ptr<AstExpression> AstLeftShiftExpression::resolve() {
     //attempt resolution of both branches
     std::shared_ptr<AstExpression> tmp = left->resolve();
     if (tmp != nullptr) {

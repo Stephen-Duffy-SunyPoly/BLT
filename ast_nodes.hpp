@@ -35,7 +35,7 @@ class AstVariable: public AstExpression {
 public:
     explicit AstVariable(const TokenLocationInfo &location, std::shared_ptr<DataType> dataType, std::string name, const bool immediate):
         AstExpression(location), dataType(std::move(dataType)), name(std::move(name)), immediate(immediate) {
-        if (immediate) {
+        if (this->immediate) {
             assembleImmediate = true;
         }
     }
@@ -61,7 +61,7 @@ public:
     explicit AstAddExpression(const TokenLocationInfo &location, std::shared_ptr<AstExpression> left, std::shared_ptr<AstExpression> right):
         AstExpression(location), left(std::move(left)), right(std::move(right)) {
         //validate the param are of valid types
-        if (!dataTypeCompatible(left->getExpressionType().get(), right->getExpressionType().get())) {
+        if (!dataTypeCompatible(this->left->getExpressionType().get(), this->right->getExpressionType().get())) {
             throw std::logic_error("AddExpression: Attempted to create add expression with incompatible types at: "+location.toString());
         }
     }
@@ -80,7 +80,7 @@ public:
     explicit AstSubtractExpression(const TokenLocationInfo &location, std::shared_ptr<AstExpression> left, std::shared_ptr<AstExpression> right):
         AstExpression(location), left(std::move(left)), right(std::move(right)) {
         //validate the param are of valid types
-        if (!dataTypeCompatible(left->getExpressionType().get(), right->getExpressionType().get())) {
+        if (!dataTypeCompatible(this->left->getExpressionType().get(), this->right->getExpressionType().get())) {
             throw std::logic_error("SubtractExpression: Attempted to create subtract expression with incompatible types at: "+location.toString());
         }
     }
@@ -97,10 +97,10 @@ class AstMultiplyExpression: public AstExpression {
 public:
     explicit AstMultiplyExpression(const TokenLocationInfo &location, std::shared_ptr<AstExpression> left, std::shared_ptr<AstExpression> right):
        AstExpression(location), left(std::move(left)), right(std::move(right)) {
-        if (!dataTypeCompatible(left->getExpressionType().get(), right->getExpressionType().get())) {
+        if (!dataTypeCompatible(this->left->getExpressionType().get(), this->right->getExpressionType().get())) {
             throw std::logic_error("MultiplyExpression: Attempted to create multiply expression with incompatible types at: "+location.toString());
         }
-        if (left->getExpressionType()->getTypeId() == FIXED_TYPE_VALUE) {
+        if (this->left->getExpressionType()->getTypeId() == FIXED_TYPE_VALUE) {
             throw std::logic_error("Attempted to use regular multiply expression for fixed point multiplication! at: "+location.toString());
         }
     }
@@ -118,10 +118,10 @@ class AstDivideExpression: public AstExpression {
 public:
     explicit AstDivideExpression(const TokenLocationInfo &location, std::shared_ptr<AstExpression> left, std::shared_ptr<AstExpression> right):
         AstExpression(location), left(std::move(left)), right(std::move(right)) {
-        if (!dataTypeCompatible(left->getExpressionType().get(), right->getExpressionType().get())) {
+        if (!dataTypeCompatible(this->left->getExpressionType().get(), this->right->getExpressionType().get())) {
             throw std::logic_error("DivideExpression: Attempted to create divide expression with incompatible types at: "+location.toString());
         }
-        if (left->getExpressionType()->getTypeId() == FIXED_TYPE_VALUE) {
+        if (this->left->getExpressionType()->getTypeId() == FIXED_TYPE_VALUE) {
             throw std::logic_error("Attempted to use regular divide expression for fixed point division! at: "+location.toString());
         }
     }
@@ -138,10 +138,10 @@ class AstModulusExpression: public AstExpression {
 public:
     explicit AstModulusExpression(const TokenLocationInfo &location, std::shared_ptr<AstExpression> left, std::shared_ptr<AstExpression> right):
         AstExpression(location), left(std::move(left)), right(std::move(right)) {
-        if (!dataTypeCompatible(left->getExpressionType().get(), right->getExpressionType().get())) {
+        if (!dataTypeCompatible(this->left->getExpressionType().get(), this->right->getExpressionType().get())) {
             throw std::logic_error("ModulusExpression: Attempted to create modulus expression with incompatible types at: "+location.toString());
         }
-        if (left->getExpressionType()->getTypeId() == FIXED_TYPE_VALUE) {
+        if (this->left->getExpressionType()->getTypeId() == FIXED_TYPE_VALUE) {
             throw std::logic_error("Attempted to use modulus operation on fixed type value! at: "+location.toString());
         }
     }
@@ -159,13 +159,13 @@ class AstLeftShiftExpression : public AstExpression {
 public:
     explicit AstLeftShiftExpression(const TokenLocationInfo &location, std::shared_ptr<AstExpression> left, std::shared_ptr<AstExpression> right):
         AstExpression(location), left(std::move(left)), right(std::move(right)) {
-        if (!dataTypeCompatible(left->getExpressionType().get(), right->getExpressionType().get())) {
+        if (!dataTypeCompatible(this->left->getExpressionType().get(), this->right->getExpressionType().get())) {
             throw std::logic_error("LeftShiftExpression: Attempted to create left shift expression with incompatible types at: "+location.toString());
         }
-        if (left->getExpressionType()->getTypeId() == FIXED_TYPE_VALUE) {
+        if (this->left->getExpressionType()->getTypeId() == FIXED_TYPE_VALUE) {
             throw std::logic_error("Attempted to use left shift operation on fixed type value! at: "+location.toString());
         }
-        if (right->getExpressionType()->getTypeId() == POINTER_TYPE_VALUE) {
+        if (this->right->getExpressionType()->getTypeId() == POINTER_TYPE_VALUE) {
             throw std::logic_error("Attempted to bit shift a value by a pinter at: "+location.toString());
         }
     }
@@ -183,13 +183,13 @@ class AstRightShiftExpression : public AstExpression {
 public:
     explicit AstRightShiftExpression(const TokenLocationInfo &location, std::shared_ptr<AstExpression> left, std::shared_ptr<AstExpression> right):
         AstExpression(location), left(std::move(left)), right(std::move(right)) {
-        if (!dataTypeCompatible(left->getExpressionType().get(), right->getExpressionType().get())) {
+        if (!dataTypeCompatible(this->left->getExpressionType().get(), this->right->getExpressionType().get())) {
             throw std::logic_error("RightShiftExpression: Attempted to create right shift expression with incompatible types at: "+location.toString());
         }
-        if (left->getExpressionType()->getTypeId() == FIXED_TYPE_VALUE) {
+        if (this->left->getExpressionType()->getTypeId() == FIXED_TYPE_VALUE) {
             throw std::logic_error("Attempted to use right shift operation on fixed type value! at: "+location.toString());
         }
-        if (right->getExpressionType()->getTypeId() == POINTER_TYPE_VALUE) {
+        if (this->right->getExpressionType()->getTypeId() == POINTER_TYPE_VALUE) {
             throw std::logic_error("Attempted to bit shift a value by a pinter at: "+location.toString());
         }
     }
@@ -206,7 +206,7 @@ class AstPointerDerefExpression : public AstExpression {
 public:
     explicit AstPointerDerefExpression(const TokenLocationInfo &location, std::shared_ptr<AstExpression> pointer):
     AstExpression(location), pointer(std::move(pointer)) {
-        if (pointer->getExpressionType()->getTypeId() != POINTER_TYPE_VALUE) {
+        if (this->pointer->getExpressionType()->getTypeId() != POINTER_TYPE_VALUE) {
             throw std::logic_error("Attempted to dereference a value that is not a pointer! at: "+location.toString());
         }
     }
@@ -223,7 +223,7 @@ class AstNegateExpression : public AstExpression {
 public:
     explicit AstNegateExpression(const TokenLocationInfo &location, std::shared_ptr<AstExpression> value):
         AstExpression(location), value(std::move(value)) {
-        if (value->getExpressionType()->getTypeId() != INT_TYPE_VALUE) {
+        if (this->value->getExpressionType()->getTypeId() != INT_TYPE_VALUE) {
             throw std::logic_error("only int type data can be negated at: "+location.toString());
         }
     }
@@ -240,13 +240,13 @@ class AstBitwiseAndExpression : public AstExpression {
 public:
     explicit AstBitwiseAndExpression(const TokenLocationInfo &location, std::shared_ptr<AstExpression> left,std::shared_ptr<AstExpression> right):
         AstExpression(location), left(std::move(left)), right(std::move(right)) {
-        if (!dataTypeCompatible(left->getExpressionType().get(), right->getExpressionType().get())) {
+        if (!dataTypeCompatible(this->left->getExpressionType().get(), this->right->getExpressionType().get())) {
             throw std::logic_error("BitwiseAndExpression: Attempted to create subtract expression with incompatible types at: "+location.toString());
         }
-        if (left->getExpressionType()->getTypeId() == FIXED_TYPE_VALUE) {
+        if (this->left->getExpressionType()->getTypeId() == FIXED_TYPE_VALUE) {
             throw std::logic_error("Attempted to use bitwise and operation on fixed type value! at: "+location.toString());
         }
-        if (right->getExpressionType()->getTypeId() == POINTER_TYPE_VALUE) {
+        if (this->right->getExpressionType()->getTypeId() == POINTER_TYPE_VALUE) {
             throw std::logic_error("Attempted to and a value with a pinter at: "+location.toString());
         }
     }
@@ -263,13 +263,13 @@ class AstBitwiseOrExpression : public AstExpression {
 public:
     explicit AstBitwiseOrExpression(const TokenLocationInfo &location, std::shared_ptr<AstExpression> left,std::shared_ptr<AstExpression> right):
         AstExpression(location), left(std::move(left)), right(std::move(right)) {
-        if (!dataTypeCompatible(left->getExpressionType().get(), right->getExpressionType().get())) {
+        if (!dataTypeCompatible(this->left->getExpressionType().get(), this->right->getExpressionType().get())) {
             throw std::logic_error("BitwiseOrExpression: Attempted to create subtract expression with incompatible types at: "+location.toString());
         }
-        if (left->getExpressionType()->getTypeId() == FIXED_TYPE_VALUE) {
+        if (this->left->getExpressionType()->getTypeId() == FIXED_TYPE_VALUE) {
             throw std::logic_error("Attempted to use bitwise or operation on fixed type value! at: "+location.toString());
         }
-        if (right->getExpressionType()->getTypeId() == POINTER_TYPE_VALUE) {
+        if (this->right->getExpressionType()->getTypeId() == POINTER_TYPE_VALUE) {
             throw std::logic_error("Attempted to or a value with a pinter at: "+location.toString());
         }
     }
@@ -286,13 +286,13 @@ class AstBitwiseXorExpression : public AstExpression {
 public:
     explicit AstBitwiseXorExpression(const TokenLocationInfo &location, std::shared_ptr<AstExpression> left,std::shared_ptr<AstExpression> right):
         AstExpression(location), left(std::move(left)), right(std::move(right)) {
-        if (!dataTypeCompatible(left->getExpressionType().get(), right->getExpressionType().get())) {
+        if (!dataTypeCompatible(this->left->getExpressionType().get(), this->right->getExpressionType().get())) {
             throw std::logic_error("BitwiseXorExpression: Attempted to create subtract expression with incompatible types at: "+location.toString());
         }
-        if (left->getExpressionType()->getTypeId() == FIXED_TYPE_VALUE) {
+        if (this->left->getExpressionType()->getTypeId() == FIXED_TYPE_VALUE) {
             throw std::logic_error("Attempted to use bitwise xor operation on fixed type value! at: "+location.toString());
         }
-        if (right->getExpressionType()->getTypeId() == POINTER_TYPE_VALUE) {
+        if (this->right->getExpressionType()->getTypeId() == POINTER_TYPE_VALUE) {
             throw std::logic_error("Attempted to xor a value with a pinter at: "+location.toString());
         }
     }
@@ -310,10 +310,10 @@ class AstTypeCastExpression : public AstExpression {
 public:
     explicit AstTypeCastExpression(const TokenLocationInfo &location, std::shared_ptr<DataType> typeOut, std::shared_ptr<AstExpression> data):
     AstExpression(location), data(std::move(data)), typeOut(std::move(typeOut)) {
-        if (typeOut->getTypeId() == FIXED_TYPE_VALUE && data->getExpressionType()->getTypeId() == POINTER_TYPE_VALUE) {
+        if (this->typeOut->getTypeId() == FIXED_TYPE_VALUE && this->data->getExpressionType()->getTypeId() == POINTER_TYPE_VALUE) {
             throw std::logic_error("Attempted to cast from pointer to fixed at: "+location.toString());
         }
-        if (typeOut->getTypeId() == POINTER_TYPE_VALUE && data->getExpressionType()->getTypeId() == FIXED_TYPE_VALUE) {
+        if (this->typeOut->getTypeId() == POINTER_TYPE_VALUE && this->data->getExpressionType()->getTypeId() == FIXED_TYPE_VALUE) {
             throw std::logic_error("Attempted to cast from fixed to pointer at: "+location.toString());
         }
     }
@@ -359,7 +359,7 @@ public:
     explicit AstGreaterThanOrEqualExpression(const TokenLocationInfo &location, std::shared_ptr<AstExpression> left,std::shared_ptr<AstExpression> right):
     AstExpression(location), left(std::move(left)), right(std::move(right)) {
         //validate the param are of valid types
-        if (!dataTypeCompatible(left->getExpressionType().get(), right->getExpressionType().get())) {
+        if (!dataTypeCompatible(this->left->getExpressionType().get(), this->right->getExpressionType().get())) {
             throw std::logic_error("GreaterThanOrEqualExpression: Attempted to create gte expression with incompatible types at: "+location.toString());
         }
     }
@@ -376,7 +376,7 @@ public:
     explicit AstGreaterThanExpression(const TokenLocationInfo &location, std::shared_ptr<AstExpression> left,std::shared_ptr<AstExpression> right):
     AstExpression(location), left(std::move(left)), right(std::move(right)) {
         //validate the param are of valid types
-        if (!dataTypeCompatible(left->getExpressionType().get(), right->getExpressionType().get())) {
+        if (!dataTypeCompatible(this->left->getExpressionType().get(), this->right->getExpressionType().get())) {
             throw std::logic_error("GreaterThanExpression: Attempted to create gt expression with incompatible types at: "+location.toString());
         }
     }
@@ -393,7 +393,7 @@ public:
     explicit AstLessThanOrEqualExpression(const TokenLocationInfo &location, std::shared_ptr<AstExpression> left,std::shared_ptr<AstExpression> right):
     AstExpression(location), left(std::move(left)), right(std::move(right)) {
         //validate the param are of valid types
-        if (!dataTypeCompatible(left->getExpressionType().get(), right->getExpressionType().get())) {
+        if (!dataTypeCompatible(this->left->getExpressionType().get(), this->right->getExpressionType().get())) {
             throw std::logic_error("LessThanOrEqualExpression: Attempted to create lte expression with incompatible types at: "+location.toString());
         }
     }
@@ -410,7 +410,7 @@ public:
     explicit AstLessThanExpression(const TokenLocationInfo &location, std::shared_ptr<AstExpression> left,std::shared_ptr<AstExpression> right):
     AstExpression(location), left(std::move(left)), right(std::move(right)) {
         //validate the param are of valid types
-        if (!dataTypeCompatible(left->getExpressionType().get(), right->getExpressionType().get())) {
+        if (!dataTypeCompatible(this->left->getExpressionType().get(), this->right->getExpressionType().get())) {
             throw std::logic_error("LessThanExpression: Attempted to create lt expression with incompatible types at: "+location.toString());
         }
     }
@@ -427,7 +427,7 @@ public:
     explicit AstEqualExpression(const TokenLocationInfo &location, std::shared_ptr<AstExpression> left,std::shared_ptr<AstExpression> right):
     AstExpression(location), left(std::move(left)), right(std::move(right)) {
         //validate the param are of valid types
-        if (!dataTypeCompatible(left->getExpressionType().get(), right->getExpressionType().get())) {
+        if (!dataTypeCompatible(this->left->getExpressionType().get(), this->right->getExpressionType().get())) {
             throw std::logic_error("EqualsExpression: Attempted to create equals expression with incompatible types at: "+location.toString());
         }
     }
@@ -444,7 +444,7 @@ public:
     explicit AstNotEqualExpression(const TokenLocationInfo &location, std::shared_ptr<AstExpression> left,std::shared_ptr<AstExpression> right):
     AstExpression(location), left(std::move(left)), right(std::move(right)) {
         //validate the param are of valid types
-        if (!dataTypeCompatible(left->getExpressionType().get(), right->getExpressionType().get())) {
+        if (!dataTypeCompatible(this->left->getExpressionType().get(), this->right->getExpressionType().get())) {
             throw std::logic_error("NotEqualExpression: Attempted to create not equal expression with incompatible types at: "+location.toString());
         }
     }
@@ -461,7 +461,7 @@ public:
     explicit AstLogicalAndExpression(const TokenLocationInfo &location, std::shared_ptr<AstExpression> left,std::shared_ptr<AstExpression> right):
     AstExpression(location), left(std::move(left)), right(std::move(right)) {
         //validate the param are of valid types
-        if (left->getExpressionType()->getTypeId() == FIXED_TYPE_VALUE || right->getExpressionType()->getTypeId() == FIXED_TYPE_VALUE) {
+        if (this->left->getExpressionType()->getTypeId() == FIXED_TYPE_VALUE || this->right->getExpressionType()->getTypeId() == FIXED_TYPE_VALUE) {
             throw std::logic_error("LogicalAndExpression: Attempted to create logical and expression with incompatible types at: "+location.toString());
         }
     }
@@ -478,7 +478,7 @@ public:
     explicit AstLogicalOrExpression(const TokenLocationInfo &location, std::shared_ptr<AstExpression> left,std::shared_ptr<AstExpression> right):
     AstExpression(location), left(std::move(left)), right(std::move(right)) {
         //validate the param are of valid types
-        if (left->getExpressionType()->getTypeId() == FIXED_TYPE_VALUE || right->getExpressionType()->getTypeId() == FIXED_TYPE_VALUE) {
+        if (this->left->getExpressionType()->getTypeId() == FIXED_TYPE_VALUE || this->right->getExpressionType()->getTypeId() == FIXED_TYPE_VALUE) {
             throw std::logic_error("LogicalOrExpression: Attempted to create logical or expression with incompatible types at: "+location.toString());
         }
     }
@@ -494,7 +494,7 @@ class AstLogicalNotExpression : public AstExpression {
 public:
     explicit AstLogicalNotExpression(const TokenLocationInfo &location, std::shared_ptr<AstExpression> data):
     AstExpression(location), data(std::move(data)) {
-        if (data->getExpressionType()->getTypeId() == FIXED_TYPE_VALUE) {
+        if (this->data->getExpressionType()->getTypeId() == FIXED_TYPE_VALUE) {
             throw std::logic_error("LogicalNotExpression: Attempted to create logical not expression with incompatible types at: "+location.toString());
         }
     }
@@ -513,13 +513,13 @@ class AstValueAssignmentStatement: public AstNode {
 public:
     explicit AstValueAssignmentStatement(const TokenLocationInfo &location, std::shared_ptr<AstExpression> expression, std::shared_ptr<DataType> valueType, bool immediateValue):
         AstNode(location), expression(std::move(expression)), valueType(std::move(valueType)), immediateValue(immediateValue) {
-        if (!dataTypeCompatible(valueType->getTypeId(), expression->getExpressionType()->getTypeId())) {
+        if (!dataTypeCompatible(this->valueType->getTypeId(), this->expression->getExpressionType()->getTypeId())) {
             throw std::logic_error("ValueAssignmentStatement: Attempted to assign variable to incompatible value type: "+location.toString());
         }
         if (immediateValue) {
-            auto resolved = expression->resolve();
+            auto resolved = this->expression->resolve();
             if (resolved->isCompileTimeValue()) {
-                expression = resolved;
+                this->expression = resolved;
             } else {
                 throw std::logic_error("Immediates must be resolvable at compile time. at: "+location.toString());
             }
@@ -540,11 +540,11 @@ public:
     explicit AstPointerValueAssignmentStatement(const TokenLocationInfo &location, std::shared_ptr<DataType> pointerType, std::shared_ptr<AstExpression> expression):
         AstNode(location), pointerType(std::move(pointerType)), expression(std::move(expression)) {
         //type validation
-        if (!pointerType->isPointer()) {
+        if (!this->pointerType->isPointer()) {
             throw std::runtime_error("Parser selected incorrect usage of pointer value operator(str) at: "+location.toString());
         }
-        std::shared_ptr<DataType> referenceType = pointerType->getSubType();
-        std::shared_ptr<DataType> expressionType = expression->getExpressionType();
+        std::shared_ptr<DataType> referenceType = this->pointerType->getSubType();
+        std::shared_ptr<DataType> expressionType = this->expression->getExpressionType();
         if (!referenceType->typeEqual(expressionType.get())) {
             //if the types do not match exactly, check if they are similar
             if (referenceType->isPointer() && expressionType->isPointer()) {
@@ -572,10 +572,10 @@ public:
     explicit AstPointerDereferenceAssignmentStatement(const TokenLocationInfo &location, std::string varName,std::shared_ptr<DataType> varType, std::shared_ptr<AstExpression> expression):
     AstNode(location), varName(std::move(varName)), varType(std::move(varType)), expression(std::move(expression)) {
         //check if the right hand side is a pointer
-        if (!expression->getExpressionType()->isPointer()) {
+        if (!this->expression->getExpressionType()->isPointer()) {
             throw std::runtime_error("Parser selected incorrect usage of pointer value operator(deref) at: "+location.toString());
         }
-        const std::shared_ptr<DataType> referenceType = expression->getExpressionType()->getSubType();
+        const std::shared_ptr<DataType> referenceType = this->expression->getExpressionType()->getSubType();
         if (!varType->typeEqual(referenceType.get())) {
             throw std::logic_error("Attempted to dereference pointer value to incompatible type at: "+location.toString());
         }
@@ -595,12 +595,12 @@ public:
     explicit AstPointerValueToPointerValueAssignmentStatement(const TokenLocationInfo &location,std::string varName, std::shared_ptr<DataType> pointerType, std::shared_ptr<AstExpression> expression):
     AstNode(location), varName(std::move(varName)), pointerType(std::move(pointerType)), expression(std::move(expression)) {
         //check they are both pointers
-        if (!pointerType->isPointer() || !expression->getExpressionType()->isPointer()) {
+        if (!this->pointerType->isPointer() || !this->expression->getExpressionType()->isPointer()) {
             throw std::runtime_error("Parser selected incorrect usage of pointer value operator(p2p) at: "+location.toString());
         }
         //make sure they both reference the same type
-        std::shared_ptr<DataType> referenceTypeLeft = pointerType->getSubType();
-        std::shared_ptr<DataType> referenceTypeRight = expression->getExpressionType()->getSubType();
+        std::shared_ptr<DataType> referenceTypeLeft = this->pointerType->getSubType();
+        std::shared_ptr<DataType> referenceTypeRight = this->expression->getExpressionType()->getSubType();
         if (!referenceTypeLeft->typeEqual(referenceTypeRight.get())) {
             throw std::logic_error("Attempted to copy a value from one pointer to another who reference different types at: "+location.toString());
         }
@@ -651,7 +651,7 @@ class AstFunctionDefinitionBlock : public AstNode {
     public:
     explicit AstFunctionDefinitionBlock(const TokenLocationInfo &location, std::string name, std::shared_ptr<DataType> returnType, std::vector<std::string> parameterNames, std::vector<std::shared_ptr<AstNode>> statements, bool isInline):
     name(std::move(name)), returnType(std::move(returnType)), parameterNames(std::move(parameterNames)), parameterTypes(std::move(parameterTypes)), isInline(isInline), AstNode(location) {
-        if (parameterNames.size() != parameterTypes.size()) {
+        if (this->parameterNames.size() != parameterTypes.size()) {
             throw std::runtime_error("Parser passed different number of parameter names and types for function declared at: "+location.toString());
         }
     }
@@ -668,8 +668,8 @@ class AstIfStatementBlock: public AstNode {
     public:
     explicit AstIfStatementBlock(const TokenLocationInfo &location, std::shared_ptr<AstExpression> condition, std::vector<std::shared_ptr<AstNode>> statements, bool hasElseBlock):
         condition(std::move(condition)), hasElseBlock(hasElseBlock), statements(std::move(statements)), AstNode(location) {
-        if (condition->getExpressionType()->getTypeId() == VOID_TYPE_VALUE) {
-            throw std::logic_error("If statement conditions may not return a void type. at: "+condition->getLocation().toString());
+        if (this->condition->getExpressionType()->getTypeId() == VOID_TYPE_VALUE) {
+            throw std::logic_error("If statement conditions may not return a void type. at: "+this->condition->getLocation().toString());
         }
     }
 
@@ -695,8 +695,8 @@ class AstWhileLoopBlock: public AstNode {
     public:
     explicit AstWhileLoopBlock(const TokenLocationInfo &location, std::shared_ptr<AstExpression> condition,std::vector<std::shared_ptr<AstNode>> statements):
     AstNode(location), condition(std::move(condition)),statements(std::move(statements)) {
-        if (condition->getExpressionType()->getTypeId() == VOID_TYPE_VALUE) {
-            throw std::logic_error("while loop conditions may not return a void type. at: "+condition->getLocation().toString());
+        if (this->condition->getExpressionType()->getTypeId() == VOID_TYPE_VALUE) {
+            throw std::logic_error("while loop conditions may not return a void type. at: "+this->condition->getLocation().toString());
         }
     }
 
@@ -711,8 +711,8 @@ class AstDoWhileLoopBlock: public AstNode {
     public:
     explicit AstDoWhileLoopBlock(const TokenLocationInfo &location,std::vector<std::shared_ptr<AstNode>> statements,std::shared_ptr<AstExpression> condition):
     AstNode(location), statements(std::move(statements)), condition(std::move(condition)) {
-        if (condition->getExpressionType()->getTypeId() == VOID_TYPE_VALUE) {
-            throw std::logic_error("while loop conditions may not return a void type. at: "+condition->getLocation().toString());
+        if (this->condition->getExpressionType()->getTypeId() == VOID_TYPE_VALUE) {
+            throw std::logic_error("while loop conditions may not return a void type. at: "+this->condition->getLocation().toString());
         }
     }
 
@@ -729,8 +729,8 @@ class AstForLoopBlock: public AstNode {
     public:
     explicit AstForLoopBlock(const TokenLocationInfo &location, std::shared_ptr<AstNode> initializer, std::shared_ptr<AstExpression> condition, std::shared_ptr<AstNode> increment, std::vector<std::shared_ptr<AstNode>> statements):
         AstNode(location), initializer(std::move(initializer)), condition(std::move(condition)), increment(std::move(increment)), statements(std::move(statements)) {
-        if (condition->getExpressionType()->getTypeId() == VOID_TYPE_VALUE) {
-            throw std::logic_error("For loop conditions may not return a void type. at: "+condition->getLocation().toString());
+        if (this->condition->getExpressionType()->getTypeId() == VOID_TYPE_VALUE) {
+            throw std::logic_error("For loop conditions may not return a void type. at: "+this->condition->getLocation().toString());
         }
     }
 
