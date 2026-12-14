@@ -433,48 +433,57 @@ static std::shared_ptr<AstExpression> parseExpressionUnary(std::vector<LexedToke
 //precedence 6
 static std::shared_ptr<AstExpression> parseExpressionMultiplication(std::vector<LexedToken> &tokens, size_t &position, const std::vector<LocalVariableData> &localVariables) {
     std::shared_ptr<AstExpression> leftExpression = parseExpressionUnary(tokens, position, localVariables);
-    validateNotEndOfStreamGeneral(tokens, position, "expression");
-    //note fixed point operators need to use the function call versions of these operators
-    const LexedToken token = tokens[position];
-    switch (tokens[position].type) {
-        case MULTIPLY_OPERATOR_T:
-            if (leftExpression->getExpressionType()->getTypeId() != FIXED_TYPE_VALUE) {
-                position++;
-                leftExpression = std::make_shared<AstMultiplyExpression>(token.getLocation(),leftExpression,parseExpressionUnary(tokens, position, localVariables));
-            } else {
-            //__internal_fixed_mpy
-                position++;
-                const std::shared_ptr<AstExpression> rightExpression = parseExpressionUnary(tokens, position, localVariables);
-                if (rightExpression->getExpressionType()->getTypeId() != FIXED_TYPE_VALUE) {
-                    throw std::logic_error("Fixed point numbers can only be multiplied by other fixed point numbers. at: "+token.getLocation().toString());
+    bool loop = true;
+    while (loop) {
+        loop = false;
+        validateNotEndOfStreamGeneral(tokens, position, "expression");
+        //note fixed point operators need to use the function call versions of these operators
+        const LexedToken token = tokens[position];
+        switch (tokens[position].type) {
+            case MULTIPLY_OPERATOR_T:
+                if (leftExpression->getExpressionType()->getTypeId() != FIXED_TYPE_VALUE) {
+                    position++;
+                    leftExpression = std::make_shared<AstMultiplyExpression>(token.getLocation(),leftExpression,parseExpressionUnary(tokens, position, localVariables));
+                    loop=true;
+                } else {
+                    //__internal_fixed_mpy
+                    position++;
+                    const std::shared_ptr<AstExpression> rightExpression = parseExpressionUnary(tokens, position, localVariables);
+                    if (rightExpression->getExpressionType()->getTypeId() != FIXED_TYPE_VALUE) {
+                        throw std::logic_error("Fixed point numbers can only be multiplied by other fixed point numbers. at: "+token.getLocation().toString());
+                    }
+                    std::vector args = {leftExpression,rightExpression};
+                    leftExpression = std::make_shared<AstFunctionCallExpression>(token.getLocation(),"__internal_fixed_mpy",args,std::make_shared<FixedType>());
+                    loop = true;
                 }
-                std::vector args = {leftExpression,rightExpression};
-                leftExpression = std::make_shared<AstFunctionCallExpression>(token.getLocation(),"__internal_fixed_mpy",args,std::make_shared<FixedType>());
-            }
-            break;
-        case DIVIDE_OPERATOR_T:
-            if (leftExpression->getExpressionType()->getTypeId() != FIXED_TYPE_VALUE) {
-                position++;
-                leftExpression = std::make_shared<AstDivideExpression>(token.getLocation(),leftExpression,parseExpressionUnary(tokens, position, localVariables));
-            } else {
-                //__internal_fixed_div
-                position++;
-                const std::shared_ptr<AstExpression> rightExpression = parseExpressionUnary(tokens, position, localVariables);
-                if (rightExpression->getExpressionType()->getTypeId() != FIXED_TYPE_VALUE) {
-                    throw std::logic_error("Fixed point numbers can only be divided by other fixed point numbers. at: "+token.getLocation().toString());
+                break;
+            case DIVIDE_OPERATOR_T:
+                if (leftExpression->getExpressionType()->getTypeId() != FIXED_TYPE_VALUE) {
+                    position++;
+                    leftExpression = std::make_shared<AstDivideExpression>(token.getLocation(),leftExpression,parseExpressionUnary(tokens, position, localVariables));
+                    loop = true;
+                } else {
+                    //__internal_fixed_div
+                    position++;
+                    const std::shared_ptr<AstExpression> rightExpression = parseExpressionUnary(tokens, position, localVariables);
+                    if (rightExpression->getExpressionType()->getTypeId() != FIXED_TYPE_VALUE) {
+                        throw std::logic_error("Fixed point numbers can only be divided by other fixed point numbers. at: "+token.getLocation().toString());
+                    }
+                    std::vector args = {leftExpression,rightExpression};
+                    leftExpression = std::make_shared<AstFunctionCallExpression>(token.getLocation(),"__internal_fixed_div",args,std::make_shared<FixedType>());
+                    loop = true;
                 }
-                std::vector args = {leftExpression,rightExpression};
-                leftExpression = std::make_shared<AstFunctionCallExpression>(token.getLocation(),"__internal_fixed_div",args,std::make_shared<FixedType>());
-            }
-            break;
-        case MODULO_OPERATOR_T:
-            if (leftExpression->getExpressionType()->getTypeId() == FIXED_TYPE_VALUE) {
-                throw std::logic_error("Fixed point numbers can not have the modules operation applied to them. at: "+token.getLocation().toString());
-            }
-            position++;
-            leftExpression = std::make_shared<AstModulusExpression>(token.getLocation(),leftExpression,parseExpressionUnary(tokens, position, localVariables));
-            break;
-        default: break;
+                break;
+            case MODULO_OPERATOR_T:
+                if (leftExpression->getExpressionType()->getTypeId() == FIXED_TYPE_VALUE) {
+                    throw std::logic_error("Fixed point numbers can not have the modules operation applied to them. at: "+token.getLocation().toString());
+                }
+                position++;
+                leftExpression = std::make_shared<AstModulusExpression>(token.getLocation(),leftExpression,parseExpressionUnary(tokens, position, localVariables));
+                loop = true;
+                break;
+            default: break;
+        }
     }
     return leftExpression;
 }
@@ -483,18 +492,24 @@ static std::shared_ptr<AstExpression> parseExpressionMultiplication(std::vector<
 static std::shared_ptr<AstExpression> parseExpressionAddition(std::vector<LexedToken> &tokens, size_t &position, const std::vector<LocalVariableData> &localVariables) {
 
     std::shared_ptr<AstExpression> leftExpression = parseExpressionMultiplication(tokens, position, localVariables);
-    validateNotEndOfStreamGeneral(tokens, position, "expression");
-    LexedToken token = tokens[position];
-    switch (tokens[position].type) {
-        case ADD_OPERATOR_T:
-            position++;
-            leftExpression = std::make_shared<AstAddExpression>(token.getLocation(),leftExpression,parseExpressionMultiplication(tokens, position, localVariables));
-            break;
-        case SUBTRACT_OPERATOR_T:
-            position++;
-            leftExpression = std::make_shared<AstSubtractExpression>(token.getLocation(),leftExpression,parseExpressionMultiplication(tokens, position, localVariables));
-            break;
-        default: break;
+    bool loop = true;
+    while (loop) {
+        loop = false;
+        validateNotEndOfStreamGeneral(tokens, position, "expression");
+        LexedToken token = tokens[position];
+        switch (tokens[position].type) {
+            case ADD_OPERATOR_T:
+                position++;
+                leftExpression = std::make_shared<AstAddExpression>(token.getLocation(),leftExpression,parseExpressionMultiplication(tokens, position, localVariables));
+                loop = true;
+                break;
+            case SUBTRACT_OPERATOR_T:
+                position++;
+                leftExpression = std::make_shared<AstSubtractExpression>(token.getLocation(),leftExpression,parseExpressionMultiplication(tokens, position, localVariables));
+                loop = true;
+                break;
+            default: break;
+        }
     }
     return leftExpression;
 }
@@ -502,45 +517,54 @@ static std::shared_ptr<AstExpression> parseExpressionAddition(std::vector<LexedT
 //precedence 4
 static std::shared_ptr<AstExpression> parseExpressionBitwise(std::vector<LexedToken> &tokens, size_t &position, const std::vector<LocalVariableData> &localVariables) {
     std::shared_ptr<AstExpression> leftExpression = parseExpressionAddition(tokens, position, localVariables);
-    validateNotEndOfStreamGeneral(tokens, position, "expression");
+    bool loop = true;
+    while (loop) {
+        loop = false;
+        validateNotEndOfStreamGeneral(tokens, position, "expression");
 
-    const LexedToken token = tokens[position];
-    switch (tokens[position].type) {
-        case LESS_THAN_OPERATOR_T:
-            position++;
-            validateNotEndOfStreamGeneral(tokens, position, "expression");
-            if (tokens[position].type != LESS_THAN_OPERATOR_T) {
-                position--;
+        const LexedToken token = tokens[position];
+        switch (tokens[position].type) {
+            case LESS_THAN_OPERATOR_T:
+                position++;
+                validateNotEndOfStreamGeneral(tokens, position, "expression");
+                if (tokens[position].type != LESS_THAN_OPERATOR_T) {
+                    position--;
+                    break;
+                }
+                position ++;
+                validateNotEndOfStreamGeneral(tokens, position, "expression");
+                leftExpression = std::make_shared<AstLeftShiftExpression>(token.getLocation(), leftExpression,parseExpressionAddition(tokens, position, localVariables));
+                loop = true;
                 break;
-            }
-            position ++;
-            validateNotEndOfStreamGeneral(tokens, position, "expression");
-            leftExpression = std::make_shared<AstLeftShiftExpression>(token.getLocation(), leftExpression,parseExpressionAddition(tokens, position, localVariables));
-            break;
-        case GREATER_THAN_OPERATOR_T:
-            position++;
-            validateNotEndOfStreamGeneral(tokens, position, "expression");
-            if (tokens[position].type != GREATER_THAN_OPERATOR_T) {
-                position--;
+            case GREATER_THAN_OPERATOR_T:
+                position++;
+                validateNotEndOfStreamGeneral(tokens, position, "expression");
+                if (tokens[position].type != GREATER_THAN_OPERATOR_T) {
+                    position--;
+                    break;
+                }
+                position ++;
+                validateNotEndOfStreamGeneral(tokens, position, "expression");
+                leftExpression = std::make_shared<AstRightShiftExpression>(token.getLocation(), leftExpression,parseExpressionAddition(tokens, position, localVariables));
+                loop = true;
                 break;
-            }
-            position ++;
-            validateNotEndOfStreamGeneral(tokens, position, "expression");
-            leftExpression = std::make_shared<AstRightShiftExpression>(token.getLocation(), leftExpression,parseExpressionAddition(tokens, position, localVariables));
-            break;
-        case BITWISE_AND_OPERATOR_T:
-            position++;
-            leftExpression = std::make_shared<AstBitwiseAndExpression>(token.getLocation(),leftExpression,parseExpressionAddition(tokens, position, localVariables));
-            break;
-        case BITWISE_OR_OPERATOR_T:
-            position++;
-            leftExpression = std::make_shared<AstBitwiseOrExpression>(token.getLocation(),leftExpression,parseExpressionAddition(tokens, position, localVariables));
-            break;
-        case BITWISE_XOR_OPERATOR_T:
-            position++;
-            leftExpression = std::make_shared<AstBitwiseOrExpression>(token.getLocation(),leftExpression,parseExpressionAddition(tokens, position, localVariables));
-            break;
-        default: break;
+            case BITWISE_AND_OPERATOR_T:
+                position++;
+                leftExpression = std::make_shared<AstBitwiseAndExpression>(token.getLocation(),leftExpression,parseExpressionAddition(tokens, position, localVariables));
+                loop = true;
+                break;
+            case BITWISE_OR_OPERATOR_T:
+                position++;
+                leftExpression = std::make_shared<AstBitwiseOrExpression>(token.getLocation(),leftExpression,parseExpressionAddition(tokens, position, localVariables));
+                loop = true;
+                break;
+            case BITWISE_XOR_OPERATOR_T:
+                position++;
+                leftExpression = std::make_shared<AstBitwiseXorExpression>(token.getLocation(),leftExpression,parseExpressionAddition(tokens, position, localVariables));
+                loop = true;
+                break;
+            default: break;
+        }
     }
     return leftExpression;
 }
@@ -549,29 +573,36 @@ static std::shared_ptr<AstExpression> parseExpressionBitwise(std::vector<LexedTo
 static std::shared_ptr<AstExpression> parseExpressionCompare(std::vector<LexedToken> &tokens, size_t &position, const std::vector<LocalVariableData> &localVariables) {
 
     std::shared_ptr<AstExpression> leftExpression = parseExpressionBitwise(tokens, position, localVariables);
-    validateNotEndOfStreamGeneral(tokens, position, "expression");
+    bool loop = true;
+    while (loop) {
+        loop = false;
+        validateNotEndOfStreamGeneral(tokens, position, "expression");
 
-    const LexedToken token = tokens[position];
-    switch (tokens[position].type) {
-        case GREATER_THAN_OR_EQUAL_OPERATOR_T:
-            position++;
-            leftExpression = std::make_shared<AstGreaterThanOrEqualExpression>(token.getLocation(),leftExpression,parseExpressionBitwise(tokens, position, localVariables));
-            break;
-        case LESS_THAN_OR_EQUAL_OPERATOR_T:
-            position++;
-            leftExpression = std::make_shared<AstLessThanOrEqualExpression>(token.getLocation(),leftExpression,parseExpressionBitwise(tokens, position, localVariables));
-            break;
-        case GREATER_THAN_OPERATOR_T:
-            position++;
-            leftExpression = std::make_shared<AstGreaterThanExpression>(token.getLocation(),leftExpression,parseExpressionBitwise(tokens, position, localVariables));
-            break;
-        case LESS_THAN_OPERATOR_T:
-            position++;
-            leftExpression = std::make_shared<AstLessThanExpression>(token.getLocation(),leftExpression,parseExpressionBitwise(tokens, position, localVariables));
-            break;
-        default: break;
+        const LexedToken token = tokens[position];
+        switch (tokens[position].type) {
+            case GREATER_THAN_OR_EQUAL_OPERATOR_T:
+                position++;
+                leftExpression = std::make_shared<AstGreaterThanOrEqualExpression>(token.getLocation(),leftExpression,parseExpressionBitwise(tokens, position, localVariables));
+                loop = true;
+                break;
+            case LESS_THAN_OR_EQUAL_OPERATOR_T:
+                position++;
+                leftExpression = std::make_shared<AstLessThanOrEqualExpression>(token.getLocation(),leftExpression,parseExpressionBitwise(tokens, position, localVariables));
+                loop = true;
+                break;
+            case GREATER_THAN_OPERATOR_T:
+                position++;
+                leftExpression = std::make_shared<AstGreaterThanExpression>(token.getLocation(),leftExpression,parseExpressionBitwise(tokens, position, localVariables));
+                loop = true;
+                break;
+            case LESS_THAN_OPERATOR_T:
+                position++;
+                leftExpression = std::make_shared<AstLessThanExpression>(token.getLocation(),leftExpression,parseExpressionBitwise(tokens, position, localVariables));
+                loop = true;
+                break;
+            default: break;
+        }
     }
-
     return leftExpression;
 }
 
@@ -580,42 +611,53 @@ static std::shared_ptr<AstExpression> parseExpressionCompare(std::vector<LexedTo
 static std::shared_ptr<AstExpression> parseExpressionEquality(std::vector<LexedToken> &tokens, size_t &position, const std::vector<LocalVariableData> &localVariables) {
 
     std::shared_ptr<AstExpression> leftExpression = parseExpressionCompare(tokens, position, localVariables);
-    validateNotEndOfStreamGeneral(tokens, position, "expression");
+    bool loop = true;
+    while (loop) {
+        loop = false;
+        validateNotEndOfStreamGeneral(tokens, position, "expression");
 
-    const LexedToken token = tokens[position];
-    switch (tokens[position].type) {
-        case EQUAL_OPERATOR_T:
-            position++;
-            leftExpression = std::make_shared<AstEqualExpression>(token.getLocation(),leftExpression,parseExpressionCompare(tokens, position, localVariables));
-            break;
-        case GREATER_THAN_OR_EQUAL_OPERATOR_T:
-            position++;
-            leftExpression = std::make_shared<AstNotEqualExpression>(token.getLocation(),leftExpression,parseExpressionCompare(tokens, position, localVariables));
-            break;
-        default: break;
+        const LexedToken token = tokens[position];
+        switch (tokens[position].type) {
+            case EQUAL_OPERATOR_T:
+                position++;
+                leftExpression = std::make_shared<AstEqualExpression>(token.getLocation(),leftExpression,parseExpressionCompare(tokens, position, localVariables));
+                loop = true;
+                break;
+            case GREATER_THAN_OR_EQUAL_OPERATOR_T:
+                position++;
+                leftExpression = std::make_shared<AstNotEqualExpression>(token.getLocation(),leftExpression,parseExpressionCompare(tokens, position, localVariables));
+                loop = true;
+                break;
+            default: break;
+        }
     }
-
     return leftExpression;
 }
 
 
 //precedence 1
-std::shared_ptr<AstExpression> parseExpressionLogical(std::vector<LexedToken> &tokens, size_t &position, const std::vector<LocalVariableData> &localVariables) {
+static std::shared_ptr<AstExpression> parseExpressionLogical(std::vector<LexedToken> &tokens, size_t &position, const std::vector<LocalVariableData> &localVariables) {
 
     std::shared_ptr<AstExpression> leftExpression = parseExpressionEquality(tokens, position, localVariables);
-    validateNotEndOfStreamGeneral(tokens, position, "expression");
+    bool loop = true;
+    while (loop) {
+        loop = false;
+        validateNotEndOfStreamGeneral(tokens, position, "expression");
 
-    const LexedToken token = tokens[position];
-    switch (tokens[position].type) {
-        case LOGICAL_AND_OPERATOR_T:
-            position++;
-            leftExpression = std::make_shared<AstLogicalAndExpression>(token.getLocation(),leftExpression,parseExpressionEquality(tokens, position, localVariables));
-            break;
-        case LOGICAL_OR_OPERATOR_T:
-            position++;
-            leftExpression = std::make_shared<AstLogicalOrExpression>(token.getLocation(),leftExpression,parseExpressionEquality(tokens, position, localVariables));
-            break;
-        default: break;
+        const LexedToken token = tokens[position];
+        switch (tokens[position].type) {
+            case LOGICAL_AND_OPERATOR_T:
+                position++;
+                leftExpression = std::make_shared<AstLogicalAndExpression>(token.getLocation(),leftExpression,parseExpressionEquality(tokens, position, localVariables));
+                loop = true;
+                break;
+            case LOGICAL_OR_OPERATOR_T:
+                position++;
+                leftExpression = std::make_shared<AstLogicalOrExpression>(token.getLocation(),leftExpression,parseExpressionEquality(tokens, position, localVariables));
+                loop = true;
+                break;
+            default: break;
+        }
     }
     return leftExpression;
 }
