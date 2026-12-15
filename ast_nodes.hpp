@@ -576,7 +576,7 @@ public:
             throw std::runtime_error("Parser selected incorrect usage of pointer value operator(deref) at: "+location.toString());
         }
         const std::shared_ptr<DataType> referenceType = this->expression->getExpressionType()->getSubType();
-        if (!varType->typeEqual(referenceType.get())) {
+        if (!this->varType->typeEqual(referenceType.get())) {
             throw std::logic_error("Attempted to dereference pointer value to incompatible type at: "+location.toString());
         }
     }

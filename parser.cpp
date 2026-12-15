@@ -309,16 +309,19 @@ void parseTokens(std::vector<LexedToken> &tokens) {
                     //if the next thing is a close paren, consume it,
                     i++;
                     validatNotEndOfStreamFunction(tokens, i);
-                    if (tokens[i].type != OPEN_BRACE_T) {
-                        std::stringstream ss;
-                        ss << tokens[i];
-                        throw std::runtime_error("Syntax error: expected { after function signature but got: "+ss.str()+" at: "+tokens[i].getLocation().toString());
-                    }
-                    i++;
-                    validatNotEndOfStreamFunction(tokens, i);
-                    //TODO make sure this exact function signature was not already implemented
-                    std::shared_ptr<AstNode> functionAst = parseFunction(tokens, i, returnType, parameterTypes, parameterNames,functionLocation,functionName,functionIsInline);
                 }
+                i++;
+                validatNotEndOfStreamFunction(tokens, i);
+                if (tokens[i].type != OPEN_BRACE_T) {
+                    std::stringstream ss;
+                    ss << tokens[i];
+                    throw std::runtime_error("Syntax error: expected { after function signature but got: "+ss.str()+" at: "+tokens[i].getLocation().toString());
+                }
+                i++;
+                validatNotEndOfStreamFunction(tokens, i);
+                //TODO make sure this exact function signature was not already implemented
+                std::shared_ptr<AstNode> functionAst = parseFunction(tokens, i, returnType, parameterTypes, parameterNames,functionLocation,functionName,functionIsInline);
+                std::cout << "parsed function: "<< functionName << " " << astToString(functionAst.get()) << std::endl;
                 break;
             }
             default: {
@@ -792,12 +795,18 @@ std::shared_ptr<AstExpression> parseExpression(std::vector<LexedToken> &tokens, 
 static std::shared_ptr<AstNode> parseIdentifierOp(std::vector<LexedToken> &tokens, size_t &position,  const std::vector<LocalVariableData>& localVariables) {
     std::string variableName = tokens[position].value;
     TokenLocationInfo statementLocation = tokens[position].getLocation();
+    validateNotEndOfStreamGeneral(tokens, position+1,"set variable");
     //make sure this is a valid variable
+    bool varIsImmediate = false;
     std::shared_ptr<DataType> varType = nullptr;
     for (auto & globalVariable : globalVariables) {
         if (globalVariable.name == variableName) {
             if (globalVariable.immediate) {
-                throw std::runtime_error("Syntax Error: immediate variables can not be modified. at: "+statementLocation.toString());
+                //the exception is when there is a pointer vale and we are weighting to the pointed location
+                if (tokens[position+1].type != POINTER_VALUE_OPERATOR_T) {
+                    throw std::runtime_error("Syntax Error: immediate variables can not be modified. at: "+statementLocation.toString());
+                }
+                varIsImmediate = true;
             }
             varType = globalVariable.type;
             break;
@@ -838,6 +847,9 @@ static std::shared_ptr<AstNode> parseIdentifierOp(std::vector<LexedToken> &token
             //if the right is a pointer and the left is the ref type
             if (expression->getExpressionType()->isPointer() && varType->typeEqual(expression->getExpressionType()->getSubType().get())) {
                 //  dereference
+                if (varIsImmediate) {
+                    throw std::runtime_error("Syntax Error: immediate variables can not be modified. at: "+statementLocation.toString());
+                }
                 return std::make_shared<AstPointerDereferenceAssignmentStatement>(operatorLocation, variableName, varType, expression);
             }
             //if both are pointers with the same ref type
@@ -934,11 +946,11 @@ static std::shared_ptr<AstNode> parseIdentifierOp(std::vector<LexedToken> &token
     }
 }
 
-static std::shared_ptr<AstIfStatementBlock> parseIfBlock(std::vector<LexedToken> & tokens, size_t position, std::vector<LocalVariableData> localVariables, const std::shared_ptr<DataType> & returnType, bool inLoop);
-static std::shared_ptr<AstElseBlock> parseElseBlock(std::vector<LexedToken> & tokens, size_t position, std::vector<LocalVariableData> localVariables, const std::shared_ptr<DataType> & returnType, bool inLoop);
-static std::shared_ptr<AstWhileLoopBlock> parseWhileBlock(std::vector<LexedToken> & tokens, size_t position, std::vector<LocalVariableData> localVariables, const std::shared_ptr<DataType> & returnType);
-static std::shared_ptr<AstDoWhileLoopBlock> parseDoBlock(std::vector<LexedToken> & tokens, size_t position, std::vector<LocalVariableData> localVariables, const std::shared_ptr<DataType> & returnType);
-static std::shared_ptr<AstForLoopBlock> parseForBlock(std::vector<LexedToken> & tokens, size_t position, std::vector<LocalVariableData> localVariables, const std::shared_ptr<DataType> & returnType);
+static std::shared_ptr<AstIfStatementBlock> parseIfBlock(std::vector<LexedToken> & tokens, size_t &position, std::vector<LocalVariableData> localVariables, const std::shared_ptr<DataType> & returnType, bool inLoop);
+static std::shared_ptr<AstElseBlock> parseElseBlock(std::vector<LexedToken> & tokens, size_t &position, std::vector<LocalVariableData> localVariables, const std::shared_ptr<DataType> & returnType, bool inLoop);
+static std::shared_ptr<AstWhileLoopBlock> parseWhileBlock(std::vector<LexedToken> & tokens, size_t &position, std::vector<LocalVariableData> localVariables, const std::shared_ptr<DataType> & returnType);
+static std::shared_ptr<AstDoWhileLoopBlock> parseDoBlock(std::vector<LexedToken> & tokens, size_t &position, std::vector<LocalVariableData> localVariables, const std::shared_ptr<DataType> & returnType);
+static std::shared_ptr<AstForLoopBlock> parseForBlock(std::vector<LexedToken> & tokens, size_t &position, std::vector<LocalVariableData> localVariables, const std::shared_ptr<DataType> & returnType);
 
 static std::shared_ptr<AstFunctionDefinitionBlock> parseFunction(std::vector<LexedToken> &tokens, size_t &position, const std::shared_ptr<DataType> &returnType, const std::vector<std::
          shared_ptr<DataType>> &
@@ -950,6 +962,7 @@ static std::shared_ptr<AstFunctionDefinitionBlock> parseFunction(std::vector<Lex
     for (size_t i = 0; i < parameterTypes.size(); i++) {
         localVariables.emplace_back(parameterNames[i], parameterTypes[i],true);
     }
+
 
     std::vector<std::shared_ptr<AstNode>> nodes;
 
@@ -986,6 +999,7 @@ static std::shared_ptr<AstFunctionDefinitionBlock> parseFunction(std::vector<Lex
                 }
                 position++;
                 validateNotEndOfStreamGeneral(tokens, position,"local variable");
+                localVariables.emplace_back(variableName,variableType,false);
                 //see if there is an assignment
                 if (tokens[position].type != ASSIGNMENT_OPERATOR_T) {
                     if (tokens[position].type == SEMICOLON_T) {//declaration with no assignment
@@ -1085,11 +1099,11 @@ static std::shared_ptr<AstFunctionDefinitionBlock> parseFunction(std::vector<Lex
     return std::make_shared<AstFunctionDefinitionBlock>(functionLocation, functionName, returnType, parameterNames, parameterTypes, nodes, localVariables, isInline);
 }
 
-std::shared_ptr<AstIfStatementBlock> parseIfBlock(std::vector<LexedToken> & tokens, size_t position, std::vector<LocalVariableData> localVariables, const std::shared_ptr<DataType> & returnType, bool inLoop) {
+std::shared_ptr<AstIfStatementBlock> parseIfBlock(std::vector<LexedToken> & tokens, size_t &position, std::vector<LocalVariableData> localVariables, const std::shared_ptr<DataType> & returnType, bool inLoop) {
     TokenLocationInfo statementLocationIf = tokens[position].getLocation();
     position++;
     validateNotEndOfStreamGeneral(tokens, position,"if statement");
-    if (tokens[position].type == OPEN_PAREN_T) {
+    if (tokens[position].type != OPEN_PAREN_T) {
         throw std::runtime_error("Syntax error: expected ( after if at: "+tokens[position].getLocation().toString());
     }
     position++;
@@ -1139,6 +1153,7 @@ std::shared_ptr<AstIfStatementBlock> parseIfBlock(std::vector<LexedToken> & toke
                 }
                 position++;
                 validateNotEndOfStreamGeneral(tokens, position,"local variable");
+                localVariables.emplace_back(variableName,variableType,false);
                 //see if there is an assignment
                 if (tokens[position].type != ASSIGNMENT_OPERATOR_T) {
                     if (tokens[position].type == SEMICOLON_T) {//declaration with no assignment
@@ -1264,7 +1279,7 @@ std::shared_ptr<AstIfStatementBlock> parseIfBlock(std::vector<LexedToken> & toke
     return std::make_shared<AstIfStatementBlock>(statementLocationIf, condition, nodes, localVariables, hasElse);
 }
 
-std::shared_ptr<AstElseBlock> parseElseBlock(std::vector<LexedToken> & tokens, size_t position, std::vector<LocalVariableData> localVariables, const std::shared_ptr<DataType> & returnType, bool inLoop) {
+std::shared_ptr<AstElseBlock> parseElseBlock(std::vector<LexedToken> & tokens, size_t &position, std::vector<LocalVariableData> localVariables, const std::shared_ptr<DataType> & returnType, bool inLoop) {
     TokenLocationInfo statementLocationIf = tokens[position].getLocation();
     position++;
     validateNotEndOfStreamGeneral(tokens, position,"else statement");
@@ -1308,6 +1323,7 @@ std::shared_ptr<AstElseBlock> parseElseBlock(std::vector<LexedToken> & tokens, s
                 }
                 position++;
                 validateNotEndOfStreamGeneral(tokens, position,"local variable");
+                localVariables.emplace_back(variableName,variableType,false);
                 //see if there is an assignment
                 if (tokens[position].type != ASSIGNMENT_OPERATOR_T) {
                     if (tokens[position].type == SEMICOLON_T) {//declaration with no assignment
@@ -1430,11 +1446,11 @@ std::shared_ptr<AstElseBlock> parseElseBlock(std::vector<LexedToken> & tokens, s
     return std::make_shared<AstElseBlock>(statementLocationIf,nodes,localVariables);
 }
 
-std::shared_ptr<AstWhileLoopBlock> parseWhileBlock(std::vector<LexedToken> & tokens, size_t position, std::vector<LocalVariableData> localVariables, const std::shared_ptr<DataType> & returnType) {
+std::shared_ptr<AstWhileLoopBlock> parseWhileBlock(std::vector<LexedToken> & tokens, size_t &position, std::vector<LocalVariableData> localVariables, const std::shared_ptr<DataType> & returnType) {
     TokenLocationInfo statementLocationWhile = tokens[position].getLocation();
     position++;
     validateNotEndOfStreamGeneral(tokens, position,"while statement");
-    if (tokens[position].type == OPEN_PAREN_T) {
+    if (tokens[position].type != OPEN_PAREN_T) {
         throw std::runtime_error("Syntax error: expected ( after while at: "+tokens[position].getLocation().toString());
     }
     position++;
@@ -1484,6 +1500,7 @@ std::shared_ptr<AstWhileLoopBlock> parseWhileBlock(std::vector<LexedToken> & tok
                 }
                 position++;
                 validateNotEndOfStreamGeneral(tokens, position,"local variable");
+                localVariables.emplace_back(variableName,variableType,false);
                 //see if there is an assignment
                 if (tokens[position].type != ASSIGNMENT_OPERATOR_T) {
                     if (tokens[position].type == SEMICOLON_T) {//declaration with no assignment
@@ -1598,7 +1615,7 @@ std::shared_ptr<AstWhileLoopBlock> parseWhileBlock(std::vector<LexedToken> & tok
     }
     return std::make_shared<AstWhileLoopBlock>(statementLocationWhile,condition, nodes, localVariables);
 }
-std::shared_ptr<AstDoWhileLoopBlock> parseDoBlock(std::vector<LexedToken> & tokens, size_t position, std::vector<LocalVariableData> localVariables, const std::shared_ptr<DataType> & returnType) {
+std::shared_ptr<AstDoWhileLoopBlock> parseDoBlock(std::vector<LexedToken> & tokens, size_t &position, std::vector<LocalVariableData> localVariables, const std::shared_ptr<DataType> & returnType) {
     TokenLocationInfo statementLocationWhile = tokens[position].getLocation();
     position++;
     validateNotEndOfStreamGeneral(tokens, position,"do statement");
@@ -1644,6 +1661,7 @@ std::shared_ptr<AstDoWhileLoopBlock> parseDoBlock(std::vector<LexedToken> & toke
                 }
                 position++;
                 validateNotEndOfStreamGeneral(tokens, position,"local variable");
+                localVariables.emplace_back(variableName,variableType,false);
                 //see if there is an assignment
                 if (tokens[position].type != ASSIGNMENT_OPERATOR_T) {
                     if (tokens[position].type == SEMICOLON_T) {//declaration with no assignment
@@ -1758,12 +1776,12 @@ std::shared_ptr<AstDoWhileLoopBlock> parseDoBlock(std::vector<LexedToken> & toke
     }
     position++;
     validateNotEndOfStreamGeneral(tokens, position,"do statement");
-    if (tokens[position].type == WHILE_KEYWORD_T) {
+    if (tokens[position].type != WHILE_KEYWORD_T) {
         throw std::runtime_error("Syntax error: expected while after } at: "+tokens[position].getLocation().toString());
     }
     position++;
     validateNotEndOfStreamGeneral(tokens, position,"do statement");
-    if (tokens[position].type == OPEN_PAREN_T) {
+    if (tokens[position].type != OPEN_PAREN_T) {
         throw std::runtime_error("Syntax error: expected ( after while at: "+tokens[position].getLocation().toString());
     }
     position++;
@@ -1811,6 +1829,7 @@ std::shared_ptr<AstNode> miniParse(std::vector<LexedToken> & tokens, size_t posi
             }
             position++;
             validateNotEndOfStreamGeneral(tokens, position,"local variable");
+            localVariables.emplace_back(variableName,variableType,false);
             //see if there is an assignment
             if (tokens[position].type != ASSIGNMENT_OPERATOR_T) {
                 if (tokens[position].type == SEMICOLON_T) {//declaration with no assignment
@@ -1858,11 +1877,11 @@ std::shared_ptr<AstNode> miniParse(std::vector<LexedToken> & tokens, size_t posi
     }
 }
 
-std::shared_ptr<AstForLoopBlock> parseForBlock(std::vector<LexedToken> & tokens, size_t position, std::vector<LocalVariableData> localVariables, const std::shared_ptr<DataType> & returnType) {
+std::shared_ptr<AstForLoopBlock> parseForBlock(std::vector<LexedToken> & tokens, size_t &position, std::vector<LocalVariableData> localVariables, const std::shared_ptr<DataType> & returnType) {
     TokenLocationInfo statementLocationFor = tokens[position].getLocation();
     position++;
     validateNotEndOfStreamGeneral(tokens, position,"for statement");
-    if (tokens[position].type == OPEN_PAREN_T) {
+    if (tokens[position].type != OPEN_PAREN_T) {
         throw std::runtime_error("Syntax error: expected ( after while at: "+tokens[position].getLocation().toString());
     }
     position++;
@@ -1922,6 +1941,7 @@ std::shared_ptr<AstForLoopBlock> parseForBlock(std::vector<LexedToken> & tokens,
                 }
                 position++;
                 validateNotEndOfStreamGeneral(tokens, position,"local variable");
+                localVariables.emplace_back(variableName,variableType,false);
                 //see if there is an assignment
                 if (tokens[position].type != ASSIGNMENT_OPERATOR_T) {
                     if (tokens[position].type == SEMICOLON_T) {//declaration with no assignment

@@ -1,5 +1,3 @@
-@import test2
-
 //global consts to exist in place of functions for these peripherals
 immediate ptr<int> RAND_BITS = 0x8011;
 immediate ptr<int> UPDATE = 0xE000;
@@ -26,7 +24,7 @@ function<void> main(){
         value <- RAND_BITS;
         bottomX += value %3;
         value <- RAND_BITS;
-        bottomX += value %3;
+        bottomY += value %3;
         X1 <- topX;
         Y1 <- topY;
         X2 <- bottomX;
