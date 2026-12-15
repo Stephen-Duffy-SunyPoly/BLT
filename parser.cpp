@@ -42,7 +42,10 @@ static std::string groupParing(const TokenType token) {
     }
 }
 
-static std::shared_ptr<AstFunctionDefinitionBlock> parseFunction(const std::vector<LexedToken> &tokens, size_t &position,const std::shared_ptr<DataType> &returnType, const std::vector<std::shared_ptr<DataType>> &parameterTypes,std::vector<std::string> &parameterNames, const TokenLocationInfo& functionLocation, const std::string& functionName, bool isInline);
+static std::shared_ptr<AstFunctionDefinitionBlock> parseFunction(std::vector<LexedToken> &tokens, size_t &position, const std::shared_ptr<DataType> &returnType, const std::vector<std::
+                                                                 shared_ptr<DataType>> &
+                                                                 parameterTypes, std::vector<std::string> &parameterNames, const TokenLocationInfo &functionLocation, const std::string
+                                                                 &functionName, bool isInline);
 
 void parseTokens(std::vector<LexedToken> &tokens) {
 
@@ -786,9 +789,156 @@ std::shared_ptr<AstExpression> parseExpression(std::vector<LexedToken> &tokens, 
     return expression;
 }
 
-static std::shared_ptr<AstFunctionDefinitionBlock> parseFunction(std::vector<LexedToken> &tokens, size_t &position,
-         const std::shared_ptr<DataType> &returnType, const std::vector<std::shared_ptr<DataType>> &parameterTypes,
-         std::vector<std::string> &parameterNames, const TokenLocationInfo& functionLocation, const std::string& functionName, bool isInline) {
+static std::shared_ptr<AstNode> parseIdentifierOp(std::vector<LexedToken> &tokens, size_t &position,  const std::vector<LocalVariableData>& localVariables) {
+    std::string variableName = tokens[position].value;
+    TokenLocationInfo statementLocation = tokens[position].getLocation();
+    //make sure this is a valid variable
+    std::shared_ptr<DataType> varType = nullptr;
+    for (auto & globalVariable : globalVariables) {
+        if (globalVariable.name == variableName) {
+            if (globalVariable.immediate) {
+                throw std::runtime_error("Syntax Error: immediate variables can not be modified. at: "+statementLocation.toString());
+            }
+            varType = globalVariable.type;
+            break;
+        }
+    }
+    if (varType == nullptr) {
+        for (auto & localVariable : localVariables) {
+            if (localVariable.name == variableName) {
+                varType = localVariable.type;
+                break;
+            }
+        }
+    }
+    if (varType == nullptr) {
+        throw std::runtime_error("Syntax error: unknown identifier: '"+variableName+"' at: "+statementLocation.toString());
+    }
+    TokenLocationInfo variableLocation = tokens[position].getLocation();
+    //now figure out what to do about it
+    position++;
+    TokenLocationInfo operatorLocation = tokens[position].getLocation();
+    std::vector expressionEnding = {SEMICOLON_T};
+    switch (tokens[position].type) {
+        case ASSIGNMENT_OPERATOR_T:
+            position ++;
+            validateNotEndOfStreamGeneral(tokens, position+1,"set variable");
+            return std::make_shared<AstValueAssignmentStatement>(operatorLocation, parseExpression(tokens,position,expressionEnding,localVariables),varType, variableName, false);
+        case POINTER_VALUE_OPERATOR_T: {
+            //oh boy, there are 3 valid operations for this one, first lets get the express so we can decide which one is valid
+            position ++;
+            validateNotEndOfStreamGeneral(tokens, position+1,"pointer value");
+            std::shared_ptr<AstExpression> expression = parseExpression(tokens,position,expressionEnding,localVariables);
+
+            //if the left is a pointer and the right is the ref type of that pointer
+            if (varType->isPointer() && expression->getExpressionType()->typeEqual(varType->getSubType().get())) {
+                //  value assignment
+                return std::make_shared<AstPointerValueAssignmentStatement>(operatorLocation, varType,variableName,expression);
+            }
+            //if the right is a pointer and the left is the ref type
+            if (expression->getExpressionType()->isPointer() && varType->typeEqual(expression->getExpressionType()->getSubType().get())) {
+                //  dereference
+                return std::make_shared<AstPointerDereferenceAssignmentStatement>(operatorLocation, variableName, varType, expression);
+            }
+            //if both are pointers with the same ref type
+            if (varType->isPointer() && varType->typeEqual(expression->getExpressionType().get())) {
+                //  value to value
+                return std::make_shared<AstPointerValueToPointerValueAssignmentStatement>(operatorLocation, variableName, varType, expression);
+            }
+            throw std::logic_error("Illegal use of pointer value operator. Data types on each side must agree. at: "+statementLocation.toString());
+        }
+        break;
+        case ADD_TO_OPERATOR_T: { // +=
+            //it is now that I realize i didn't make dedicated nodes for this, so we will have to fake an expression. hopefully optimizations will simplify this later on
+            position ++;
+            validateNotEndOfStreamGeneral(tokens, position+1,"increment by");
+            std::shared_ptr<AstExpression> expression = parseExpression(tokens,position,expressionEnding,localVariables);
+            return std::make_shared<AstValueAssignmentStatement>(
+                operatorLocation,
+                std::make_shared<AstAddExpression>(operatorLocation, std::make_shared<AstVariable>(variableLocation, varType,variableName, false),expression),
+                varType,
+                variableName,
+                false);
+        }
+        case SUBTRACT_FROM_OPERATOR_T:{ // -=
+            position ++;
+            validateNotEndOfStreamGeneral(tokens, position+1,"decrease by");
+            std::shared_ptr<AstExpression> expression = parseExpression(tokens,position,expressionEnding,localVariables);
+            return std::make_shared<AstValueAssignmentStatement>(
+                operatorLocation,
+                std::make_shared<AstSubtractExpression>(operatorLocation, std::make_shared<AstVariable>(variableLocation, varType,variableName, false),expression),
+                varType,
+                variableName,
+                false);
+        }
+        case MULTIPLY_WITH_OPERATOR_T:{ // *=
+            position ++;
+            validateNotEndOfStreamGeneral(tokens, position+1,"multiply by");
+            std::shared_ptr<AstExpression> expression = parseExpression(tokens,position,expressionEnding,localVariables);
+            if (varType->getTypeId() == FIXED_TYPE_VALUE) {
+                if (!expression->getExpressionType()->typeEqual(varType.get())) {
+                    throw std::logic_error("Fixed types can only be multiplied by fixed types. at: "+statementLocation.toString());
+                }
+                std::vector<std::shared_ptr<AstExpression>> args = {std::make_shared<AstVariable>(variableLocation, varType,variableName, false),expression};
+                return std::make_shared<AstValueAssignmentStatement>(
+                operatorLocation,
+                std::make_shared<AstFunctionCallExpression>(operatorLocation, "__internal_fixed_mpy",args,varType),
+                varType,
+                variableName,
+                false);
+            }
+            return std::make_shared<AstValueAssignmentStatement>(
+                operatorLocation,
+                std::make_shared<AstMultiplyExpression>(operatorLocation, std::make_shared<AstVariable>(variableLocation, varType,variableName, false),expression),
+                varType,
+                variableName,
+                false);
+        }
+        case DIVIDE_BY_OPERATOR_T:{ // /=
+            position ++;
+            validateNotEndOfStreamGeneral(tokens, position+1,"divide by");
+            std::shared_ptr<AstExpression> expression = parseExpression(tokens,position,expressionEnding,localVariables);
+            if (varType->getTypeId() == FIXED_TYPE_VALUE) {
+                if (!expression->getExpressionType()->typeEqual(varType.get())) {
+                    throw std::logic_error("Fixed types can only be divided by fixed types. at: "+statementLocation.toString());
+                }
+                std::vector<std::shared_ptr<AstExpression>> args = {std::make_shared<AstVariable>(variableLocation, varType,variableName, false),expression};
+                return std::make_shared<AstValueAssignmentStatement>(
+                operatorLocation,
+                std::make_shared<AstFunctionCallExpression>(operatorLocation, "__internal_fixed_div",args,varType),
+                varType,
+                variableName,
+                false);
+            }
+            return std::make_shared<AstValueAssignmentStatement>(
+                operatorLocation,
+                std::make_shared<AstDivideExpression>(operatorLocation, std::make_shared<AstVariable>(variableLocation, varType,variableName, false),expression),
+                varType,
+                variableName,
+                false);
+        }
+        case MODULO_BY_OPERATOR_T:{ // %=
+            position ++;
+            validateNotEndOfStreamGeneral(tokens, position+1,"mod by");
+            std::shared_ptr<AstExpression> expression = parseExpression(tokens,position,expressionEnding,localVariables);
+            return std::make_shared<AstValueAssignmentStatement>(
+                operatorLocation,
+                std::make_shared<AstModulusExpression>(operatorLocation, std::make_shared<AstVariable>(variableLocation, varType,variableName, false),expression),
+                varType,
+                variableName,
+                false);
+        }
+
+        default: {
+            throw std::runtime_error("Syntax error: unknown identifier: '"+tokens[position].getLocation().toString());
+        }
+    }
+}
+
+static std::shared_ptr<AstFunctionDefinitionBlock> parseFunction(std::vector<LexedToken> &tokens, size_t &position, const std::shared_ptr<DataType> &returnType, const std::vector<std::
+     shared_ptr<DataType>> &
+     parameterTypes, std::vector<std::string> &parameterNames, const TokenLocationInfo &functionLocation, const std::string
+     &functionName, bool isInline) {
 
     std::vector<LocalVariableData> localVariables;
     localVariables.reserve(parameterTypes.size());
@@ -858,7 +1008,13 @@ static std::shared_ptr<AstFunctionDefinitionBlock> parseFunction(std::vector<Lex
             //      various dereference if followed by <-
             //      increment or other similar operation
             case IDENTIFIER_T:
-
+                validateNotEndOfStreamGeneral(tokens, position+1,"function");
+                if (tokens[position +1 ].type == OPEN_PAREN_T) {
+                    //function
+                } else {
+                    nodes.push_back(parseIdentifierOp(tokens,position,localVariables));
+                    position++;
+                }
                 break;
             //if -> parse if expression
             case IF_KEYWORD_T:
@@ -879,7 +1035,28 @@ static std::shared_ptr<AstFunctionDefinitionBlock> parseFunction(std::vector<Lex
                 break;
             //return -> potential expression
             case RETURN_KEYWORD_T:
-
+                validateNotEndOfStreamGeneral(tokens, position+1,"return");
+                position++;
+                validateNotEndOfStreamGeneral(tokens, position+1,"return");
+                if (returnType->getTypeId()==VOID_TYPE_VALUE) {
+                    if (tokens[position].type != SEMICOLON_T) {
+                        throw std::runtime_error("Syntax error: expected ; at: "+tokens[position].getLocation().toString());
+                    }
+                    nodes.push_back(std::make_shared<AstReturnStatement>(tokens[position-1].getLocation()));
+                } else {
+                    TokenLocationInfo statementLocation = tokens[position-1].getLocation();
+                    std::vector exprEnd = {SEMICOLON_T};
+                    std::shared_ptr<AstExpression> expression = parseExpression(tokens,position,exprEnd,localVariables);
+                    if (!dataTypeCompatible(returnType->getTypeId(), expression->getExpressionType()->getTypeId())) {
+                        throw std::logic_error("Returned value types does not match return type of this function");
+                    }
+                    nodes.push_back(std::make_shared<AstReturnStatement>(statementLocation,expression));
+                }
+                position++;
+                validateNotEndOfStreamGeneral(tokens, position+1,"return");
+                if (tokens[position].type != CLOSE_BRACE_T) {
+                    throw std::runtime_error("Syntax Error: return must be the last statement in the scope");
+                }
                 break;
 
             default: {
@@ -890,6 +1067,6 @@ static std::shared_ptr<AstFunctionDefinitionBlock> parseFunction(std::vector<Lex
         }
 
     }
-
+    //TODO figure out how to enforce returning a value if the return type is not void
     return std::make_shared<AstFunctionDefinitionBlock>(functionLocation, functionName, returnType, parameterNames, nodes, isInline);
 }

@@ -537,8 +537,8 @@ class AstPointerValueAssignmentStatement: public AstNode {
     std::shared_ptr<DataType> pointerType; //type pointed to by left hand side
     std::shared_ptr<AstExpression> expression; //right hand side
 public:
-    explicit AstPointerValueAssignmentStatement(const TokenLocationInfo &location, std::shared_ptr<DataType> pointerType, std::shared_ptr<AstExpression> expression):
-        AstNode(location), pointerType(std::move(pointerType)), expression(std::move(expression)) {
+    explicit AstPointerValueAssignmentStatement(const TokenLocationInfo &location, std::shared_ptr<DataType> pointerType, const std::string& varName, std::shared_ptr<AstExpression> expression):
+        AstNode(location), pointerType(std::move(pointerType)), varName(varName), expression(std::move(expression)) {
         //type validation
         if (!this->pointerType->isPointer()) {
             throw std::runtime_error("Parser selected incorrect usage of pointer value operator(str) at: "+location.toString());
@@ -633,7 +633,7 @@ class AstReturnStatement: public AstNode {
 
     public:
     explicit AstReturnStatement(const TokenLocationInfo &location):AstNode(location){}
-    explicit AstReturnStatement(const TokenLocationInfo &location, std::shared_ptr<AstExpression> expression):expression(std::move(expression)), AstNode(location){}
+    explicit AstReturnStatement(const TokenLocationInfo &location, std::shared_ptr<AstExpression> expression):AstNode(location), expression(std::move(expression)) {}
 
     std::vector<std::shared_ptr<AstNode>> getNodes() override;
     std::string toString() override;
