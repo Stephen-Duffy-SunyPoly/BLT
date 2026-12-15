@@ -1,0 +1,23 @@
+function<int> poo(int pee){
+    pee += pee * 10 % 7;
+    ptr<int> peeAddr = @pee;
+    if(pee > 10){
+        pee -= 5;
+    } else {
+        peeAddr <- 10;
+    }
+
+    while(pee < 15){
+        pee += 1;
+    }
+
+    do {
+        pee -= 2;
+    } while(pee > 8);
+
+    for(int i=0;i<32;i+=1;){
+        pee = pee * 10 - pee;
+    }
+
+    return pee;
+}

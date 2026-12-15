@@ -652,7 +652,7 @@ class AstFunctionDefinitionBlock : public AstNode {
     public:
     explicit AstFunctionDefinitionBlock(const TokenLocationInfo &location, std::string name, std::shared_ptr<DataType> returnType, std::vector<std::string> parameterNames,std::vector<std::shared_ptr<DataType>> parameterTypes, std::vector<std::shared_ptr<AstNode>> statements,std::vector<LocalVariableData> localVariables , bool isInline):
     AstNode(location), name(std::move(name)), returnType(std::move(returnType)), parameterNames(std::move(parameterNames)),parameterTypes(std::move(parameterTypes)) ,isInline(isInline), statements(std::move(statements)), localVariables(std::move(localVariables)) {
-        if (this->parameterNames.size() != parameterTypes.size()) {
+        if (this->parameterNames.size() != this->parameterTypes.size()) {
             throw std::runtime_error("Parser passed different number of parameter names and types for function declared at: "+location.toString());
         }
     }

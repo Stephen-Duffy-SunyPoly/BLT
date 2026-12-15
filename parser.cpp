@@ -307,8 +307,6 @@ void parseTokens(std::vector<LexedToken> &tokens) {
                         throw std::runtime_error("Syntax error: expected , after identifier but got: "+ss.str()+" at: "+tokens[i].getLocation().toString());
                     }
                     //if the next thing is a close paren, consume it,
-                    i++;
-                    validatNotEndOfStreamFunction(tokens, i);
                 }
                 i++;
                 validatNotEndOfStreamFunction(tokens, i);
@@ -485,10 +483,11 @@ static std::shared_ptr<AstExpression> parseExpressionUnary(std::vector<LexedToke
             }
             //find the variable
             std::string varName = tokens[position].value;
+            position++;
             for (auto & globalVariable : globalVariables) {
                 if (globalVariable.name == varName) {
                     if (globalVariable.immediate) {
-                        throw std::runtime_error("Syntax Error: you can not get the address of an immediate, they do not exist past compile time. at: "+tokens[position].getLocation().toString());
+                        throw std::runtime_error("Syntax Error: you can not get the address of an immediate, they do not exist past compile time. at: "+tokens[position-1].getLocation().toString());
                     }
                     return std::make_shared<AstVariableAddressExpression>(token.getLocation(), std::make_shared<AstVariable>(token.getLocation(),globalVariable.type,varName, false));
                 }
@@ -498,7 +497,7 @@ static std::shared_ptr<AstExpression> parseExpressionUnary(std::vector<LexedToke
                     return std::make_shared<AstVariableAddressExpression>(token.getLocation(), std::make_shared<AstVariable>(token.getLocation(),localVariable.type,varName, false));
                 }
             }
-            throw std::runtime_error("Syntax Error: unknown variable name: "+varName+" at: "+tokens[position].getLocation().toString());
+            throw std::runtime_error("Syntax Error: unknown variable name: "+varName+" at: "+tokens[position-1].getLocation().toString());
         }
         case LOGICAL_NOT_OPERATOR_T:
             position++;
@@ -1081,7 +1080,7 @@ static std::shared_ptr<AstFunctionDefinitionBlock> parseFunction(std::vector<Lex
                     nodes.push_back(std::make_shared<AstReturnStatement>(statementLocation,expression));
                 }
                 position++;
-                validateNotEndOfStreamGeneral(tokens, position+1,"return");
+                validateNotEndOfStreamGeneral(tokens, position,"return");
                 if (tokens[position].type != CLOSE_BRACE_T) {
                     throw std::runtime_error("Syntax Error: return must be the last statement in the scope");
                 }
@@ -1790,13 +1789,13 @@ std::shared_ptr<AstDoWhileLoopBlock> parseDoBlock(std::vector<LexedToken> & toke
     std::shared_ptr<AstExpression> condition = parseExpression(tokens,position,conditionExpressionEnd,localVariables);
     position++;
     validateNotEndOfStreamGeneral(tokens, position,"do statement");
-    if (tokens[position].type == SEMICOLON_T) {
+    if (tokens[position].type != SEMICOLON_T) {
         throw std::runtime_error("Syntax error: expected ; after ) at: "+tokens[position].getLocation().toString());
     }
     return std::make_shared<AstDoWhileLoopBlock>(statementLocationWhile,nodes,condition,localVariables);
 }
 
-std::shared_ptr<AstNode> miniParse(std::vector<LexedToken> & tokens, size_t position, std::vector<LocalVariableData>& localVariables) {
+static std::shared_ptr<AstNode> miniParse(std::vector<LexedToken> & tokens, size_t& position, std::vector<LocalVariableData>& localVariables) {
     switch (tokens[position].type) {
         //data type -> local var creation -> optional assignment logic
         case INT_DATATYPE_T:
