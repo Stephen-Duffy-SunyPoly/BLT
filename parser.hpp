@@ -4,11 +4,6 @@
 #include "ast_base.hpp"
 #include "lexer.hpp"
 
-struct LocalVariableData {
-    std::string name;
-    std::shared_ptr<DataType> type;
-    bool isParameter;
-};
 
 void parseTokens(std::vector<LexedToken>& tokens);
 

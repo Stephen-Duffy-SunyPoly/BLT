@@ -136,3 +136,9 @@ inline std::ostream& operator <<(std::ostream& os, DataType* dataType) {
     }
     return os;
 }
+
+struct LocalVariableData {
+    std::string name;
+    std::shared_ptr<DataType> type;
+    bool isParameter;
+};

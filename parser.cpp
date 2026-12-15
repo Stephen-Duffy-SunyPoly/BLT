@@ -1068,5 +1068,5 @@ static std::shared_ptr<AstFunctionDefinitionBlock> parseFunction(std::vector<Lex
 
     }
     //TODO figure out how to enforce returning a value if the return type is not void
-    return std::make_shared<AstFunctionDefinitionBlock>(functionLocation, functionName, returnType, parameterNames, nodes, isInline);
+    return std::make_shared<AstFunctionDefinitionBlock>(functionLocation, functionName, returnType, parameterNames, parameterTypes, nodes, localVariables, isInline);
 }
